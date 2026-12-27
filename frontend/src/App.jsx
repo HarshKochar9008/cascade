@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import {
   connectWallet,
   getConnectedAddress,
@@ -40,16 +40,67 @@ function Logo({ size = 27 }) {
 /* ───────────────────────── landing hero ───────────────────────── */
 function HeroScene() {
   // Pure-CSS/SVG dusk scene: layered hills + sun glow + the bee "character".
+  // The bee lazily trails the cursor (~1.5s eased lag) and turns to face it.
+  const sceneRef = useRef(null);
+  const beeRef = useRef(null);
+
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const bee = beeRef.current;
+    if (!scene || !bee) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia?.("(hover: none)").matches) return; // skip on touch
+
+    let base = null;
+    const measure = () => {
+      scene.style.setProperty("--bx", "0px");
+      scene.style.setProperty("--by", "0px");
+      const r = bee.getBoundingClientRect();
+      base = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    };
+    measure();
+    const remeasure = setTimeout(measure, 400); // after webfont/emoji settle
+
+    let raf = 0;
+    const onMove = (e) => {
+      if (!base) return;
+      cancelAnimationFrame(raf);
+      const cx = e.clientX;
+      const cy = e.clientY;
+      raf = requestAnimationFrame(() => {
+        const maxX = Math.min(window.innerWidth * 0.42, 540);
+        let dx = Math.max(-maxX, Math.min(maxX, cx - base.x));
+        let dy = Math.max(-320, Math.min(150, cy - base.y));
+        scene.style.setProperty("--bx", dx.toFixed(1) + "px");
+        scene.style.setProperty("--by", dy.toFixed(1) + "px");
+        if (dx > 14) scene.style.setProperty("--bface", "-1");
+        else if (dx < -14) scene.style.setProperty("--bface", "1");
+      });
+    };
+    window.addEventListener("mousemove", onMove, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("resize", measure);
+      clearTimeout(remeasure);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
   return (
-    <div className="hero-scene" aria-hidden="true">
+    <div className="hero-scene" ref={sceneRef} aria-hidden="true">
       <div className="hero-sun" />
       <svg className="hero-hills" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice">
         <path className="hill hill-3" d="M0 240 C 240 170 420 210 640 200 S 1080 150 1440 210 V420 H0 Z" />
         <path className="hill hill-2" d="M0 300 C 300 240 520 290 760 270 S 1160 230 1440 290 V420 H0 Z" />
         <path className="hill hill-1" d="M0 360 C 260 320 560 360 820 345 S 1220 320 1440 360 V420 H0 Z" />
       </svg>
-      <div className="hero-bee" role="img" aria-label="BuzzSplit bee">🐝</div>
       <div className="hero-mound" />
+      <div className="hero-bee" ref={beeRef}>
+        <span className="hero-bee-face">
+          <span className="hero-bee-emoji" role="img" aria-label="BuzzSplit bee">🐝</span>
+        </span>
+      </div>
     </div>
   );
 }

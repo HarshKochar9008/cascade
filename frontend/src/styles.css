@@ -204,17 +204,27 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .copy-btn:hover { border-color: var(--primary); }
 
 .amount-row { display: flex; align-items: baseline; justify-content: space-between; }
-.amount-big { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
-.amount-big b { color: var(--primary); font-weight: 700; }
+.amount-big { font-family: "Fraunces", Georgia, serif; font-size: 42px; font-weight: 600; letter-spacing: -0.01em; }
+.amount-big b { color: var(--primary); font-weight: 600; }
 .amount-target { color: var(--muted-fg); font-size: 15px; font-weight: 500; }
 
-.progress { height: 12px; background: var(--muted); border: 1px solid var(--border-soft); border-radius: 999px; overflow: hidden; }
-.progress .bar { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), var(--success)); transition: width 0.5s var(--ease); }
+.progress { height: 12px; background: rgba(10, 16, 30, 0.6); border: 1px solid var(--border-soft); border-radius: 999px; overflow: hidden; }
+.progress .bar {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #a78bfa, var(--primary) 55%, var(--success));
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+  transition: width 0.5s var(--ease);
+}
 
-.status { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; }
-.status.done { color: var(--success); }
-.status.ready { color: var(--primary); }
-.status.expired { color: var(--danger); }
+.status {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13.5px; font-weight: 600;
+  padding: 8px 14px; border-radius: 999px;
+  border: 1px solid transparent;
+}
+.status.done { color: #6ee7b7; background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.32); }
+.status.ready { color: var(--primary-bright); background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.34); }
+.status.expired { color: #fca5a5; background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.3); }
 .meta { color: var(--muted-fg); font-size: 13px; font-family: "IBM Plex Mono", monospace; margin: 0; }
 .meta b { color: var(--fg); font-weight: 500; }
 
@@ -380,33 +390,43 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .hero-hills .hill-2 { fill: #4f6a7e; opacity: 0.8; }
 .hero-hills .hill-1 { fill: #33564f; }
 .hero-mound {
-  /* contact shadow grounding the bee on the hill crest */
+  /* contact shadow — slides horizontally with the bee, fades as it lifts away */
   position: absolute;
   left: 50%;
   bottom: clamp(48px, 11vh, 104px);
   width: clamp(120px, 15vw, 170px);
   height: 26px;
-  transform: translateX(-50%);
+  transform: translate(calc(-50% + var(--bx, 0px)), 0);
+  transition: transform 1.5s cubic-bezier(0.22, 0.61, 0.36, 1);
   background: radial-gradient(50% 50% at 50% 50%, rgba(20, 30, 45, 0.5) 0%, rgba(20, 30, 45, 0) 72%);
-  animation: bee-shadow 5.5s ease-in-out infinite;
 }
+/* follow layer: lazily eases toward the cursor (~1.5s lag) */
 .hero-bee {
   position: absolute;
   left: 50%;
   bottom: clamp(60px, 12.5vh, 122px);
-  transform: translateX(-50%);
+  z-index: 2;
+  transform: translate(calc(-50% + var(--bx, 0px)), var(--by, 0px));
+  transition: transform 1.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+/* flip layer: turns to face the direction of travel */
+.hero-bee-face {
+  display: inline-block;
+  transform: scaleX(var(--bface, 1));
+  transition: transform 0.45s var(--ease);
+}
+/* idle-float layer */
+.hero-bee-emoji {
+  display: inline-block;
   font-size: clamp(60px, 10vw, 112px);
   line-height: 1;
   filter: drop-shadow(0 16px 26px rgba(40, 20, 60, 0.4)) drop-shadow(0 0 22px rgba(255, 220, 140, 0.4));
   animation: bee-float 5.5s ease-in-out infinite;
 }
 @keyframes bee-float {
-  0%, 100% { transform: translateX(-50%) translateY(0); }
-  50% { transform: translateX(-50%) translateY(-11px); }
-}
-@keyframes bee-shadow {
-  0%, 100% { opacity: 0.5; transform: translateX(-50%) scale(1); }
-  50% { opacity: 0.32; transform: translateX(-50%) scale(0.86); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-11px); }
 }
 
 /* ── how it works ── */
@@ -471,5 +491,5 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
-  .hero-bee, .hero-mound { animation: none; }
+  .hero-bee-emoji { animation: none; }
 }
