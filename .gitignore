@@ -1,6 +1,8 @@
 # Rust
 /target
 **/*.rs.bk
+# Soroban regenerates these on every `cargo test`
+test_snapshots/
 # Cargo.lock is committed: this is a deployable contract and we pin the exact
 # dependency tree (a transitive crate once broke the build) for reproducibility.
 

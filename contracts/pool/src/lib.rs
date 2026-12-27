@@ -349,3 +349,6 @@ impl BuzzSplit {
 
 #[cfg(test)]
 mod test;
+
+#[cfg(test)]
+mod security;

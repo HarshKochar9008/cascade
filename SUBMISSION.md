@@ -46,7 +46,10 @@ Identity is the wallet, so a pool is just a `?pool=<id>` link you share.
   (defaults to native XLM via the Stellar Asset Contract).
 - **Frontend:** React + Vite, Freighter wallet, `@stellar/stellar-sdk` RPC
   client that builds, simulates, signs and submits contract calls.
-- **Tests:** 7 unit tests covering the full lifecycle and every guard.
+- **Tests:** 22 tests — 8 functional (lifecycle + guards) and 14 adversarial
+  (auth bypass, impersonation, double-spend, cross-pool theft, overflow,
+  reentrancy, fund-conservation invariant). Clippy + cargo-audit + npm-audit
+  clean.
 
 ## What's live
 

@@ -123,7 +123,8 @@ XLM; 1 XLM = 10⁷ stroops).
 
 ## Quality & security
 
-- `cargo test` — **8 unit tests**, full lifecycle + every guard.
+- `cargo test` — **22 tests**: 8 functional (full lifecycle + guards) and 14
+  adversarial (`src/security.rs`) that actively try to break the contract.
 - `cargo clippy --all-targets -D warnings` — clean.
 - `cargo audit` — clean; the only advisories are in `soroban-env-host`'s crypto
   stack, a build/test-only dependency that is **not** in the deployed Wasm, and
@@ -131,6 +132,25 @@ XLM; 1 XLM = 10⁷ stroops).
 - `npm audit` (frontend) — 0 vulnerabilities.
 - The contract passed an adversarial security review (storage TTL, auth,
   reentrancy/CEI, overfunding, economic edge cases); all findings were fixed.
+
+### Attacks the test suite proves are defended
+
+- **Authorization bypass** — `contribute`/`refund`/`create_pool` all fail
+  without the right signer; an attacker can't refund a victim by impersonation.
+- **Double-spend / replay** — a second refund, or refund-after-settle, is
+  rejected; no one is paid twice.
+- **Cross-pool theft** — a contribution to one pool can't be withdrawn from
+  another; pool balances are isolated.
+- **Recipient hijack** — permissionless settlement only ever pays the pool's
+  fixed recipient, never the caller.
+- **Overflow** — an accounting overflow reverts instead of wrapping to a small
+  number.
+- **Reentrancy** — a malicious token that re-enters mid-transfer is rejected by
+  Soroban's host-level re-entry guard; the invocation reverts with no partial
+  state. Our check-effects-interactions ordering is defense-in-depth on top.
+- **Fund conservation** — an invariant test asserts the contract's balance
+  always equals the sum of unsettled pool totals, and it never pays out more
+  than it took in.
 
 ## Tests
 
