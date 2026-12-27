@@ -19,6 +19,24 @@ function poolIdFromUrl() {
   return p !== null && p !== "" ? Number(p) : null;
 }
 
+/* ── icons (Lucide-style, stroke = currentColor) ───────────────── */
+const Ico = ({ d, size = 18, fill }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill || "none"}
+       stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    {d}
+  </svg>
+);
+const WalletIcon = (p) => <Ico {...p} d={<><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2" /><path d="M16 12h5v4h-5a2 2 0 0 1 0-4Z" /></>} />;
+const LinkIcon = (p) => <Ico {...p} d={<><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.5 1.5" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.5-1.5" /></>} />;
+const CheckIcon = (p) => <Ico {...p} d={<><circle cx="12" cy="12" r="9" /><path d="m9 12 2 2 4-4" /></>} />;
+const RefreshIcon = (p) => <Ico {...p} d={<><path d="M3 12a9 9 0 0 1 15-6.7L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-15 6.7L3 16" /><path d="M3 21v-5h5" /></>} />;
+const ArrowIcon = (p) => <Ico {...p} d={<><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>} />;
+const UndoIcon = (p) => <Ico {...p} d={<><path d="M9 14 4 9l5-5" /><path d="M4 9h11a6 6 0 0 1 0 12h-3" /></>} />;
+
+function Logo() {
+  return <span className="logo-bee" role="img" aria-label="BuzzSplit">🐝</span>;
+}
+
 export default function App() {
   const [address, setAddress] = useState(null);
   const [view, setView] = useState(poolIdFromUrl() === null ? "create" : "pool");
@@ -48,40 +66,31 @@ export default function App() {
 
   return (
     <div className="app">
-      <header>
-        <h1>
-          <span className="bee">🐝</span> BuzzSplit
-        </h1>
-        <p className="tag">Group payment pools that settle on Stellar.</p>
-        <div className="wallet">
-          {address ? (
-            <span className="pill">{short(address)}</span>
-          ) : (
-            <button onClick={connect}>Connect Freighter</button>
-          )}
+      <header className="header">
+        <div className="brand">
+          <Logo />
+          <h1>Buzz<b>Split</b></h1>
         </div>
+        <div className="header-spacer" />
+        {address ? (
+          <span className="ghost-chip"><span className="status-dot" />{short(address)}</span>
+        ) : (
+          <button className="wallet-btn" onClick={connect}><WalletIcon size={16} />Connect</button>
+        )}
       </header>
 
       {!CONTRACT_ID && (
-        <Banner kind="warn">
-          No contract configured. Deploy with <code>scripts/deploy.sh</code> and
-          fill <code>frontend/.env</code>.
-        </Banner>
+        <div className="banner warn">
+          No contract configured — deploy with <code>scripts/deploy.sh</code> and fill <code>.env</code>.
+        </div>
       )}
-      {error && <Banner kind="error">{error}</Banner>}
+      {error && <div className="banner error">{error}</div>}
 
       <nav className="tabs">
-        <button
-          className={view === "create" ? "active" : ""}
-          onClick={() => setView("create")}
-        >
+        <button className={view === "create" ? "active" : ""} onClick={() => setView("create")}>
           Create a pool
         </button>
-        <button
-          className={view === "pool" ? "active" : ""}
-          onClick={() => setView("pool")}
-          disabled={activePool === null}
-        >
+        <button className={view === "pool" ? "active" : ""} onClick={() => setView("pool")} disabled={activePool === null}>
           {activePool === null ? "Open a pool" : `Pool #${activePool}`}
         </button>
       </nav>
@@ -89,23 +98,14 @@ export default function App() {
       {view === "create" ? (
         <CreatePool address={address} onCreated={openPool} setError={setError} />
       ) : (
-        <PoolView
-          address={address}
-          poolId={activePool}
-          setActivePool={openPool}
-          setError={setError}
-        />
+        <PoolView address={address} poolId={activePool} setActivePool={openPool} setError={setError} />
       )}
 
-      <footer>
-        Testnet demo · token <code>{short(TOKEN_ID) || "unset"}</code>
+      <footer className="footer">
+        Stellar testnet · token <code>{short(TOKEN_ID) || "unset"}</code>
       </footer>
     </div>
   );
-}
-
-function Banner({ kind, children }) {
-  return <div className={`banner ${kind}`}>{children}</div>;
 }
 
 function CreatePool({ address, onCreated, setError }) {
@@ -142,47 +142,24 @@ function CreatePool({ address, onCreated, setError }) {
     <form className="card" onSubmit={submit}>
       <label>
         What's it for?
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Sarah's birthday gift"
-          required
-        />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Sarah's birthday gift" required />
       </label>
       <label>
-        Recipient wallet (who gets paid)
-        <input
-          value={recipient}
-          onChange={(e) => setRecipient(e.target.value)}
-          placeholder="G…"
-          required
-        />
+        Recipient wallet
+        <input value={recipient} onChange={(e) => setRecipient(e.target.value)} placeholder="G…" required />
       </label>
-      <div className="row">
+      <div className="field-row">
         <label>
           Target (XLM)
-          <input
-            type="number"
-            min="0.0000001"
-            step="any"
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
-            required
-          />
+          <input type="number" min="0.0000001" step="any" value={target} onChange={(e) => setTarget(e.target.value)} required />
         </label>
         <label>
-          Deadline (hours from now)
-          <input
-            type="number"
-            min="1"
-            value={hours}
-            onChange={(e) => setHours(e.target.value)}
-            required
-          />
+          Deadline (hours)
+          <input type="number" min="1" value={hours} onChange={(e) => setHours(e.target.value)} required />
         </label>
       </div>
-      <button type="submit" disabled={busy}>
-        {busy ? "Creating…" : "Create pool & get link"}
+      <button type="submit" className="primary" disabled={busy}>
+        <LinkIcon size={17} />{busy ? "Creating…" : "Create pool & get link"}
       </button>
     </form>
   );
@@ -194,8 +171,7 @@ function PoolView({ address, poolId, setActivePool, setError }) {
   const [amount, setAmount] = useState("5");
   const [busy, setBusy] = useState("");
   const [lookup, setLookup] = useState(poolId ?? "");
-
-  const caller = address; // reads need a source account; wallet works fine.
+  const caller = address;
 
   const refresh = useCallback(async () => {
     if (poolId === null || !caller) return;
@@ -203,17 +179,14 @@ function PoolView({ address, poolId, setActivePool, setError }) {
     try {
       const p = await getPool({ caller, poolId });
       setPool(p);
-      const c = await getContribution({ caller, poolId, who: caller });
-      setMine(c);
+      setMine(await getContribution({ caller, poolId, who: caller }));
     } catch (e) {
       setError(e.message);
       setPool(null);
     }
   }, [poolId, caller, setError]);
 
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+  useEffect(() => { refresh(); }, [refresh]);
 
   const run = async (label, fn) => {
     setError("");
@@ -238,20 +211,14 @@ function PoolView({ address, poolId, setActivePool, setError }) {
       <div className="card">
         <label>
           Open a pool by id
-          <input
-            value={lookup}
-            onChange={(e) => setLookup(e.target.value)}
-            placeholder="0"
-          />
+          <input value={lookup} onChange={(e) => setLookup(e.target.value)} placeholder="0" />
         </label>
-        <button onClick={() => setActivePool(Number(lookup))}>Open</button>
+        <button className="primary" onClick={() => setActivePool(Number(lookup))}>Open pool</button>
       </div>
     );
   }
-
-  if (!address)
-    return <div className="card">Connect your wallet to view this pool.</div>;
-  if (!pool) return <div className="card">Loading pool #{poolId}…</div>;
+  if (!address) return <div className="card"><p className="empty">Connect your wallet to view this pool.</p></div>;
+  if (!pool) return <div className="card"><p className="loading">Loading pool #{poolId}…</p></div>;
 
   const total = BigInt(pool.total);
   const targetV = BigInt(pool.target);
@@ -262,80 +229,49 @@ function PoolView({ address, poolId, setActivePool, setError }) {
   const canRefund = expired && !metTarget && !pool.settled && mine > 0n;
 
   return (
-    <div className="card pool">
+    <div className="card">
       <div className="pool-head">
         <h2>{pool.title}</h2>
-        <button className="link-btn" onClick={copyLink}>
-          🔗 Copy share link
-        </button>
+        <button className="copy-btn" onClick={copyLink}><LinkIcon size={14} />Share link</button>
       </div>
 
-      <div className="progress">
-        <div className="bar" style={{ width: `${Math.min(pct, 100)}%` }} />
+      <div className="amount-row">
+        <div className="amount-big"><b>{fromStroops(total)}</b> XLM</div>
+        <div className="amount-target">of {fromStroops(targetV)}</div>
       </div>
-      <p className="amounts">
-        <strong>{fromStroops(total)}</strong> / {fromStroops(targetV)} XLM
-        {pool.settled && <span className="status done"> · settled ✓</span>}
-        {!pool.settled && metTarget && (
-          <span className="status ready"> · target met</span>
+      <div className="progress"><div className="bar" style={{ width: `${Math.min(pct, 100)}%` }} /></div>
+
+      <div>
+        {pool.settled && <span className="status done"><CheckIcon size={16} />Settled</span>}
+        {!pool.settled && metTarget && <span className="status ready"><CheckIcon size={16} />Target met</span>}
+        {!pool.settled && !metTarget && expired && <span className="status expired">Expired</span>}
+        {!pool.settled && !metTarget && !expired && (
+          <p className="meta">Recipient <b>{short(pool.recipient)}</b> · you've put in <b>{fromStroops(mine)}</b> XLM</p>
         )}
-        {!pool.settled && !metTarget && expired && (
-          <span className="status expired"> · expired</span>
-        )}
-      </p>
-      <p className="meta">
-        Recipient {short(pool.recipient)} · you've put in {fromStroops(mine)} XLM
-      </p>
+      </div>
 
       {!pool.settled && !expired && (
         <div className="action-row">
-          <input
-            type="number"
-            min="0.0000001"
-            step="any"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-          <button
-            disabled={busy !== ""}
-            onClick={() =>
-              run("contribute", () =>
-                contribute({ caller: address, poolId, amountXlm: amount }),
-              )
-            }
-          >
+          <input type="number" min="0.0000001" step="any" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <button className="primary" disabled={busy !== ""} onClick={() => run("contribute", () => contribute({ caller: address, poolId, amountXlm: amount }))}>
             {busy === "contribute" ? "Sending…" : "Chip in"}
           </button>
         </div>
       )}
 
       {canSettle && (
-        <button
-          className="settle"
-          disabled={busy !== ""}
-          onClick={() =>
-            run("settle", () => settle({ caller: address, poolId }))
-          }
-        >
-          {busy === "settle" ? "Settling…" : "Pay out to recipient"}
+        <button className="success" disabled={busy !== ""} onClick={() => run("settle", () => settle({ caller: address, poolId }))}>
+          <ArrowIcon size={17} />{busy === "settle" ? "Settling…" : "Pay out to recipient"}
         </button>
       )}
 
       {canRefund && (
-        <button
-          className="refund"
-          disabled={busy !== ""}
-          onClick={() =>
-            run("refund", () => refund({ caller: address, poolId }))
-          }
-        >
-          {busy === "refund" ? "Refunding…" : "Reclaim my contribution"}
+        <button className="subtle" disabled={busy !== ""} onClick={() => run("refund", () => refund({ caller: address, poolId }))}>
+          <UndoIcon size={17} />{busy === "refund" ? "Refunding…" : "Reclaim my contribution"}
         </button>
       )}
 
-      <button className="ghost" onClick={refresh}>
-        Refresh
-      </button>
+      <button className="linkish" onClick={refresh}><RefreshIcon size={14} />Refresh</button>
     </div>
   );
 }

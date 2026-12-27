@@ -11,6 +11,13 @@ automatic refunds if the goal isn't met in time.
 [`CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE`](https://stellar.expert/explorer/testnet/contract/CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE)
 — a full create → contribute → settle cycle has been exercised on-chain.
 
+## Demo
+
+![BuzzSplit](demo/screenshot.png)
+
+▶️ **[Watch the demo](demo/buzzsplit-demo.mp4)** (49s) — problem → create a pool →
+everyone chips in → settle → refund safety.
+
 ## Why
 
 Splitting a group cost — a gift, rent, a shared booking — is still done over
