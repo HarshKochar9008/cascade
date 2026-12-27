@@ -8,7 +8,7 @@ automatic refunds if the goal isn't met in time.
 > on Stellar testnet.
 
 **Live on testnet:**
-[`CCP5JV2L6GVCWQZQW2CHHFQTXCDHZCLJPSSIIESXEBJMW57J5TTT55TS`](https://stellar.expert/explorer/testnet/contract/CCP5JV2L6GVCWQZQW2CHHFQTXCDHZCLJPSSIIESXEBJMW57J5TTT55TS)
+[`CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE`](https://stellar.expert/explorer/testnet/contract/CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE)
 — a full create → contribute → settle cycle has been exercised on-chain.
 
 ## Why
@@ -112,14 +112,32 @@ XLM; 1 XLM = 10⁷ stroops).
   address, defaulting to native XLM, so pools can be denominated in any asset.
 - **Permissionless settlement** — once the target is reached anyone can trigger
   the payout, so a pool never stalls on an absent organizer.
-- **Refund safety** — a contributor's row is zeroed *before* the transfer, so a
+- **No dead money in** — once the target is reached the pool rejects further
+  contributions, so nothing is accepted that can neither be refunded nor needed.
+- **Reentrancy-safe** — state is written *before* every token transfer
+  (check-effects-interactions); the refund row is zeroed before paying out, so a
   reentrant or repeated call can't drain a pool twice.
+- **Storage won't archive out from under users** — pool, contribution and
+  instance entries bump their TTL on every touch, so funds stay reachable even
+  for long-dated pools.
+
+## Quality & security
+
+- `cargo test` — **8 unit tests**, full lifecycle + every guard.
+- `cargo clippy --all-targets -D warnings` — clean.
+- `cargo audit` — clean; the only advisories are in `soroban-env-host`'s crypto
+  stack, a build/test-only dependency that is **not** in the deployed Wasm, and
+  are documented in `.cargo/audit.toml`.
+- `npm audit` (frontend) — 0 vulnerabilities.
+- The contract passed an adversarial security review (storage TTL, auth,
+  reentrancy/CEI, overfunding, economic edge cases); all findings were fixed.
 
 ## Tests
 
 `cargo test` covers the full lifecycle: funding + settlement, refunds after a
-missed deadline, and the guards (settle below target, refund before deadline,
-contribute after deadline, double-settle, pool isolation).
+missed deadline, overfunding rejection, and the guards (settle below target,
+refund before deadline, contribute after deadline, double-settle, pool
+isolation).
 
 ## License
 

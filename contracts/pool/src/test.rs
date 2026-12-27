@@ -163,6 +163,24 @@ fn cannot_settle_twice() {
 }
 
 #[test]
+fn contribute_rejected_once_target_met() {
+    let s = setup();
+    let pool_id = open_pool(&s, 100, 1_000);
+    s.contract.contribute(&pool_id, &s.alice, &100); // meets target exactly
+
+    let err = s
+        .contract
+        .try_contribute(&pool_id, &s.bob, &50)
+        .err()
+        .unwrap()
+        .unwrap();
+    assert_eq!(err, Error::TargetAlreadyMet.into());
+    // Bob's funds were never taken.
+    assert_eq!(s.token_client.balance(&s.bob), 1_000);
+    assert_eq!(s.contract.get_pool(&pool_id).total, 100);
+}
+
+#[test]
 fn multiple_independent_pools() {
     let s = setup();
     let a = open_pool(&s, 100, 1_000);

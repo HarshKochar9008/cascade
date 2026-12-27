@@ -5,16 +5,26 @@
 //!   1. `create_pool` — open a pool with a recipient, a token, a funding target
 //!      and a deadline. You get back a numeric pool id (shareable as a link).
 //!   2. `contribute`  — pay tokens into a pool. Per-contributor amounts are
-//!      tracked so refunds are exact.
+//!      tracked so refunds are exact. Once the target is reached the pool stops
+//!      accepting funds, so no contribution is taken that can't be refunded.
 //!   3. `settle`      — once the target is met, pay the full balance to the
 //!      recipient. Permissionless so anyone can trigger the payout.
 //!   4. `refund`      — if the deadline passes without the target being met,
 //!      each contributor can pull their own money back.
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, panic_with_error, symbol_short, token,
+    contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token,
     Address, Env, String,
 };
+
+// Storage TTL management. Stellar closes a ledger roughly every 5s (~17,280 per
+// day). Persistent entries are archived when their TTL lapses and then can't be
+// read until restored, so we bump pool/contribution/instance entries well past
+// any sane pool lifetime on every touch. `extend_to` is clamped to the network
+// max, so a generous value is safe.
+const LEDGERS_PER_DAY: u32 = 17_280;
+const BUMP_THRESHOLD: u32 = LEDGERS_PER_DAY * 160;
+const BUMP_AMOUNT: u32 = LEDGERS_PER_DAY * 180;
 
 /// Storage keys. Pool rows and contribution rows are `persistent`; the pool
 /// counter lives in `instance` storage alongside the contract.
@@ -66,6 +76,42 @@ pub enum Error {
     InvalidDeadline = 9,
 }
 
+/// Emitted when a pool is opened.
+#[contractevent]
+pub struct Created {
+    #[topic]
+    pub pool_id: u32,
+    pub pool: Pool,
+}
+
+/// Emitted when someone contributes to a pool.
+#[contractevent]
+pub struct Contributed {
+    #[topic]
+    pub pool_id: u32,
+    #[topic]
+    pub from: Address,
+    pub amount: i128,
+}
+
+/// Emitted when a pool pays out to its recipient.
+#[contractevent]
+pub struct Settled {
+    #[topic]
+    pub pool_id: u32,
+    pub total: i128,
+}
+
+/// Emitted when a contributor reclaims funds after a missed deadline.
+#[contractevent]
+pub struct Refunded {
+    #[topic]
+    pub pool_id: u32,
+    #[topic]
+    pub from: Address,
+    pub amount: i128,
+}
+
 #[contract]
 pub struct BuzzSplit;
 
@@ -108,11 +154,11 @@ impl BuzzSplit {
         };
 
         env.storage().persistent().set(&DataKey::Pool(id), &pool);
-        env.storage()
-            .instance()
-            .set(&DataKey::PoolCount, &(id + 1));
+        env.storage().instance().set(&DataKey::PoolCount, &(id + 1));
+        Self::bump_pool(&env, id);
+        Self::bump_instance(&env);
 
-        env.events().publish((symbol_short!("created"), id), pool);
+        Created { pool_id: id, pool }.publish(&env);
         id
     }
 
@@ -132,23 +178,40 @@ impl BuzzSplit {
         if env.ledger().timestamp() >= pool.deadline {
             panic_with_error!(&env, Error::DeadlinePassed);
         }
+        // Close the pool to new funds once the goal is reached, so no one's
+        // money is accepted that can neither be refunded nor is needed.
+        if pool.total >= pool.target {
+            panic_with_error!(&env, Error::TargetAlreadyMet);
+        }
 
-        // Move the tokens in. Requires `from` to have authorized the transfer.
-        token::Client::new(&env, &pool.token).transfer(
-            &from,
-            &env.current_contract_address(),
-            &amount,
-        );
-
+        // Effects before interaction: record the contribution and the new total
+        // BEFORE moving tokens, so a malicious (non-SAC) token cannot re-enter
+        // and corrupt accounting. The invocation is atomic, so if the transfer
+        // reverts these writes roll back with it.
         let key = DataKey::Contribution(pool_id, from.clone());
         let prev: i128 = env.storage().persistent().get(&key).unwrap_or(0);
         env.storage().persistent().set(&key, &(prev + amount));
 
         pool.total += amount;
-        env.storage().persistent().set(&DataKey::Pool(pool_id), &pool);
+        env.storage()
+            .persistent()
+            .set(&DataKey::Pool(pool_id), &pool);
 
-        env.events()
-            .publish((symbol_short!("contrib"), pool_id, from), amount);
+        Self::bump_contribution(&env, pool_id, &from);
+
+        // Interaction last. Requires `from` to have authorized the transfer.
+        token::Client::new(&env, &pool.token).transfer(
+            &from,
+            env.current_contract_address(),
+            &amount,
+        );
+
+        Contributed {
+            pool_id,
+            from,
+            amount,
+        }
+        .publish(&env);
     }
 
     /// Pay the full balance to the recipient. Permissionless, but only allowed
@@ -163,7 +226,9 @@ impl BuzzSplit {
         }
 
         pool.settled = true;
-        env.storage().persistent().set(&DataKey::Pool(pool_id), &pool);
+        env.storage()
+            .persistent()
+            .set(&DataKey::Pool(pool_id), &pool);
 
         token::Client::new(&env, &pool.token).transfer(
             &env.current_contract_address(),
@@ -171,8 +236,11 @@ impl BuzzSplit {
             &pool.total,
         );
 
-        env.events()
-            .publish((symbol_short!("settled"), pool_id), pool.total);
+        Settled {
+            pool_id,
+            total: pool.total,
+        }
+        .publish(&env);
     }
 
     /// Reclaim your contribution. Only after the deadline, only if the target
@@ -201,7 +269,10 @@ impl BuzzSplit {
         // Zero out first, then pay, so a row can't be drained twice.
         env.storage().persistent().set(&key, &0i128);
         pool.total -= amount;
-        env.storage().persistent().set(&DataKey::Pool(pool_id), &pool);
+        env.storage()
+            .persistent()
+            .set(&DataKey::Pool(pool_id), &pool);
+        Self::bump_contribution(&env, pool_id, &from);
 
         token::Client::new(&env, &pool.token).transfer(
             &env.current_contract_address(),
@@ -209,8 +280,12 @@ impl BuzzSplit {
             &amount,
         );
 
-        env.events()
-            .publish((symbol_short!("refund"), pool_id, from), amount);
+        Refunded {
+            pool_id,
+            from,
+            amount,
+        }
+        .publish(&env);
     }
 
     // ---- read-only views ----
@@ -220,10 +295,14 @@ impl BuzzSplit {
     }
 
     pub fn get_contribution(env: Env, pool_id: u32, who: Address) -> i128 {
-        env.storage()
-            .persistent()
-            .get(&DataKey::Contribution(pool_id, who))
-            .unwrap_or(0)
+        let key = DataKey::Contribution(pool_id, who);
+        let amount: i128 = env.storage().persistent().get(&key).unwrap_or(0);
+        if amount > 0 {
+            env.storage()
+                .persistent()
+                .extend_ttl(&key, BUMP_THRESHOLD, BUMP_AMOUNT);
+        }
+        amount
     }
 
     pub fn pool_count(env: Env) -> u32 {
@@ -235,11 +314,36 @@ impl BuzzSplit {
 
     // ---- internal ----
 
+    /// Load a pool, keeping its storage (and the instance) alive on access.
     fn load(env: &Env, pool_id: u32) -> Pool {
-        env.storage()
+        let pool: Pool = env
+            .storage()
             .persistent()
             .get(&DataKey::Pool(pool_id))
-            .unwrap_or_else(|| panic_with_error!(env, Error::PoolNotFound))
+            .unwrap_or_else(|| panic_with_error!(env, Error::PoolNotFound));
+        Self::bump_pool(env, pool_id);
+        Self::bump_instance(env);
+        pool
+    }
+
+    fn bump_instance(env: &Env) {
+        env.storage()
+            .instance()
+            .extend_ttl(BUMP_THRESHOLD, BUMP_AMOUNT);
+    }
+
+    fn bump_pool(env: &Env, pool_id: u32) {
+        env.storage()
+            .persistent()
+            .extend_ttl(&DataKey::Pool(pool_id), BUMP_THRESHOLD, BUMP_AMOUNT);
+    }
+
+    fn bump_contribution(env: &Env, pool_id: u32, who: &Address) {
+        env.storage().persistent().extend_ttl(
+            &DataKey::Contribution(pool_id, who.clone()),
+            BUMP_THRESHOLD,
+            BUMP_AMOUNT,
+        );
     }
 }
 

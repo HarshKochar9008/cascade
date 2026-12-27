@@ -40,8 +40,9 @@ Identity is the wallet, so a pool is just a `?pool=<id>` link you share.
 
 ## How it's built
 
-- **Smart contract:** Rust / Soroban SDK 22, deployed to Stellar testnet.
-  Typed errors, per-contributor accounting, works with any Stellar asset
+- **Smart contract:** Rust / Soroban SDK 30, deployed to Stellar testnet.
+  Typed errors, typed `#[contractevent]`s, per-contributor accounting, storage
+  TTL management, reentrancy-safe transfers, works with any Stellar asset
   (defaults to native XLM via the Stellar Asset Contract).
 - **Frontend:** React + Vite, Freighter wallet, `@stellar/stellar-sdk` RPC
   client that builds, simulates, signs and submits contract calls.
@@ -50,9 +51,9 @@ Identity is the wallet, so a pool is just a `?pool=<id>` link you share.
 ## What's live
 
 - Contract deployed on testnet:
-  `CCP5JV2L6GVCWQZQW2CHHFQTXCDHZCLJPSSIIESXEBJMW57J5TTT55TS`
+  `CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE`
 - Verified on-chain end to end: create → contribute → settle (`settled → true`).
-- Explorer: https://stellar.expert/explorer/testnet/contract/CCP5JV2L6GVCWQZQW2CHHFQTXCDHZCLJPSSIIESXEBJMW57J5TTT55TS
+- Explorer: https://stellar.expert/explorer/testnet/contract/CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE
 
 ## Maps to judging criteria
 

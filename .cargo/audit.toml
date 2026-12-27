@@ -1,0 +1,18 @@
+# cargo-audit configuration.
+#
+# The advisories below are all in `soroban-env-host` and its crypto stack, which
+# is a DEV/BUILD-TIME dependency used to run the contract's tests locally. None
+# of it is compiled into the deployed `wasm32v1-none` contract artifact — on
+# Stellar, cryptography runs in the validators' host, not in contract Wasm — so
+# these do not affect the security of the deployed contract. The two crypto
+# "vulnerabilities" have fixes (curve25519-dalek >=5.1.0, crypto-bigint >=0.7.6)
+# that no published Soroban SDK (through 30.x) is compatible with yet; the rest
+# are unmaintained-crate warnings with no fixed upgrade available.
+[advisories]
+ignore = [
+    "RUSTSEC-2026-0387", # crypto-bigint: constant-time timing variability (host-only)
+    "RUSTSEC-2026-0620", # curve25519-dalek: AVX-512 scalar-mult bug (host-only)
+    "RUSTSEC-2026-0543", # chrono: unmaintained (transitive, no fix)
+    "RUSTSEC-2024-0388", # derivative: unmaintained (transitive, no fix)
+    "RUSTSEC-2024-0436", # paste: unmaintained (transitive, no fix)
+]
