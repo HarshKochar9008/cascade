@@ -33,14 +33,97 @@ const RefreshIcon = (p) => <Ico {...p} d={<><path d="M3 12a9 9 0 0 1 15-6.7L21 8
 const ArrowIcon = (p) => <Ico {...p} d={<><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>} />;
 const UndoIcon = (p) => <Ico {...p} d={<><path d="M9 14 4 9l5-5" /><path d="M4 9h11a6 6 0 0 1 0 12h-3" /></>} />;
 
-function Logo() {
-  return <span className="logo-bee" role="img" aria-label="BuzzSplit">🐝</span>;
+function Logo({ size = 27 }) {
+  return <span className="logo-bee" style={{ fontSize: size }} role="img" aria-label="BuzzSplit">🐝</span>;
+}
+
+/* ───────────────────────── landing hero ───────────────────────── */
+function HeroScene() {
+  // Pure-CSS/SVG dusk scene: layered hills + sun glow + the bee "character".
+  return (
+    <div className="hero-scene" aria-hidden="true">
+      <div className="hero-sun" />
+      <svg className="hero-hills" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice">
+        <path className="hill hill-3" d="M0 240 C 240 170 420 210 640 200 S 1080 150 1440 210 V420 H0 Z" />
+        <path className="hill hill-2" d="M0 300 C 300 240 520 290 760 270 S 1160 230 1440 290 V420 H0 Z" />
+        <path className="hill hill-1" d="M0 360 C 260 320 560 360 820 345 S 1220 320 1440 360 V420 H0 Z" />
+      </svg>
+      <div className="hero-bee" role="img" aria-label="BuzzSplit bee">🐝</div>
+      <div className="hero-mound" />
+    </div>
+  );
+}
+
+function Hero({ address, onConnect, onEnter }) {
+  return (
+    <section className="hero">
+      <header className="hero-nav">
+        <div className="brand">
+          <Logo size={24} />
+          <span className="brand-word">Buzz<b>Split</b></span>
+        </div>
+        {address ? (
+          <span className="ghost-chip"><span className="status-dot" />{short(address)}</span>
+        ) : (
+          <button className="hero-wallet" onClick={onConnect}><WalletIcon size={16} />Connect</button>
+        )}
+      </header>
+
+      <div className="hero-content">
+        <h1 className="hero-title">
+          Split the cost, <em>settled on-chain.</em>
+        </h1>
+        <p className="hero-sub">
+          Open a pool, share one link, let everyone chip in. The moment the goal
+          is met the contract pays out — and if it isn't, <strong>everyone is
+          refunded</strong>. No custodian, no chasing. On <strong>Stellar
+          testnet</strong>.
+        </p>
+
+        <div className="hero-cta">
+          <button className="pill pill-solid" onClick={() => onEnter(true)}>
+            <LinkIcon size={18} />Create a pool
+          </button>
+          <a className="pill pill-ghost" href="#how">See how it works</a>
+        </div>
+        <button className="hero-explore" onClick={() => onEnter(false)}>
+          or open a pool with a link
+        </button>
+      </div>
+
+      <HeroScene />
+    </section>
+  );
+}
+
+function HowItWorks() {
+  const steps = [
+    { n: "01", t: "Open a pool", d: "Set a recipient, a target and a deadline. You get a shareable link." },
+    { n: "02", t: "Everyone chips in", d: "Anyone with the link contributes. The contract tracks each exact share." },
+    { n: "03", t: "Settle or refund", d: "Goal met → pays the recipient. Missed by the deadline → everyone reclaims their funds." },
+  ];
+  return (
+    <section className="how" id="how">
+      <h2 className="how-title">How it works</h2>
+      <div className="how-grid">
+        {steps.map((s) => (
+          <div className="how-step" key={s.n}>
+            <span className="how-n">{s.n}</span>
+            <h3>{s.t}</h3>
+            <p>{s.d}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 export default function App() {
   const [address, setAddress] = useState(null);
-  const [view, setView] = useState(poolIdFromUrl() === null ? "create" : "pool");
-  const [activePool, setActivePool] = useState(poolIdFromUrl());
+  const urlPool = poolIdFromUrl();
+  const [entered, setEntered] = useState(urlPool !== null);
+  const [view, setView] = useState(urlPool === null ? "create" : "pool");
+  const [activePool, setActivePool] = useState(urlPool);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -56,21 +139,44 @@ export default function App() {
     }
   };
 
+  // enterCreate: true → land on the create form (and prompt connect); false → open-a-pool view
+  const enter = async (enterCreate) => {
+    setView(enterCreate ? "create" : "pool");
+    if (!enterCreate) setActivePool(null);
+    setEntered(true);
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+    if (enterCreate && !address) connect();
+  };
+
   const openPool = (id) => {
     setActivePool(id);
     setView("pool");
+    setEntered(true);
     const url = new URL(window.location);
     url.searchParams.set("pool", id);
     window.history.pushState({}, "", url);
   };
 
+  if (!entered) {
+    return (
+      <>
+        <Hero address={address} onConnect={connect} onEnter={enter} />
+        <HowItWorks />
+        <footer className="landing-footer">
+          Stellar testnet · open source ·{" "}
+          <a href="https://github.com/HarshKochar9008/buzzsplit" target="_blank" rel="noreferrer">GitHub</a>
+        </footer>
+      </>
+    );
+  }
+
   return (
     <div className="app">
       <header className="header">
-        <div className="brand">
+        <button className="brand brand-btn" onClick={() => setEntered(false)} title="Back to home">
           <Logo />
-          <h1>Buzz<b>Split</b></h1>
-        </div>
+          <span className="brand-word">Buzz<b>Split</b></span>
+        </button>
         <div className="header-spacer" />
         {address ? (
           <span className="ghost-chip"><span className="status-dot" />{short(address)}</span>
