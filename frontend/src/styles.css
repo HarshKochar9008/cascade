@@ -30,8 +30,15 @@
 
 body {
   margin: 0;
+  /* dusk sky — same family as the hero, grounded darker so the card floats */
   background:
-    radial-gradient(1100px 620px at 50% -15%, #16213d 0%, var(--bg) 58%);
+    linear-gradient(180deg,
+      #5560d6 0%,
+      #6f5cd0 24%,
+      #8a63c3 48%,
+      #6f5399 70%,
+      #45406f 88%,
+      #2f2b50 100%) fixed;
   color: var(--fg);
   font-family: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   font-size: 16px;
@@ -89,11 +96,13 @@ body {
 .tabs {
   display: flex;
   gap: 6px;
-  background: var(--muted);
-  border: 1px solid var(--border-soft);
+  background: rgba(20, 28, 46, 0.72);
+  border: 1px solid #2a3851;
   padding: 5px;
   border-radius: 999px;
   margin-bottom: 22px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 20px 50px -30px rgba(20, 12, 40, 0.7);
 }
 .tabs button {
   flex: 1;
@@ -113,11 +122,11 @@ body {
 
 /* ── cards ── */
 .card {
-  background: var(--card);
-  border: 1px solid var(--border-soft);
+  background: #141c2e;
+  border: 1px solid #2a3851;
   border-radius: var(--r-lg);
   padding: 26px;
-  box-shadow: var(--shadow);
+  box-shadow: 0 40px 80px -28px rgba(20, 12, 40, 0.6), 0 1px 0 rgba(255, 255, 255, 0.03) inset;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -185,7 +194,7 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 /* ── pool view ── */
 .pool-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
-.pool-head h2 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.pool-head h2 { margin: 0; font-family: "Fraunces", Georgia, serif; font-size: 25px; font-weight: 600; letter-spacing: -0.01em; }
 .copy-btn {
   display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
   background: var(--muted); border: 1px solid var(--border); color: var(--fg);
