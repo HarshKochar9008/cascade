@@ -1,8 +1,12 @@
 # 🐝 BuzzSplit
 
+![BuzzSplit](demo/cover.png)
+
 **Group payment pools that settle on Stellar.** Open a pool, share one link, let
 everyone chip in, and pay the recipient in a single on-chain settlement — with
 automatic refunds if the goal isn't met in time.
+
+🌐 **[Try it live →](https://harshkochar9008.github.io/buzzsplit/)** (Stellar testnet · needs [Freighter](https://www.freighter.app/))
 
 > Built for **Stellar Hacks: Full Orbit**. Soroban smart contract + React dApp,
 > on Stellar testnet.

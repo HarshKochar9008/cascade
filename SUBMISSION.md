@@ -70,7 +70,8 @@ Identity is the wallet, so a pool is just a `?pool=<id>` link you share.
 
 ## Links to fill in
 
-- GitHub repo: `<repo url>`
+- Live demo: https://harshkochar9008.github.io/buzzsplit/
+- GitHub repo: https://github.com/HarshKochar9008/buzzsplit
 - Demo video: `<youtube/loom url>`
 - Live frontend (optional, if deployed): `<url>`
 
