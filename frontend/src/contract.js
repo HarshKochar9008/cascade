@@ -77,6 +77,38 @@ export async function getConnectedAddress() {
   }
 }
 
+// On testnet an account must be created (funded) before it can sign. These
+// helpers let the UI detect an unfunded account and top it up via Friendbot.
+export const IS_TESTNET = /test/i.test(NETWORK_PASSPHRASE);
+
+export async function accountExists(address) {
+  try {
+    await server.getAccount(address);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function fundTestnetAccount(address) {
+  if (!IS_TESTNET) {
+    throw new Error("Funding is only available on testnet.");
+  }
+  try {
+    const res = await fetch(
+      `https://friendbot.stellar.org/?addr=${encodeURIComponent(address)}`,
+    );
+    // Friendbot returns 400 if the account already exists — that's fine.
+    if (!res.ok && !(await accountExists(address))) {
+      throw new Error("Friendbot didn't fund the account. Try again shortly.");
+    }
+  } catch (e) {
+    if (await accountExists(address)) return true;
+    throw new Error(e?.message || "Friendbot request failed.");
+  }
+  return true;
+}
+
 // ---- read (simulate) ----
 async function readCall(caller, method, ...args) {
   const account = await server.getAccount(caller);

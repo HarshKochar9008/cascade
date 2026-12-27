@@ -9,6 +9,9 @@ import {
   getPool,
   getContribution,
   fromStroops,
+  accountExists,
+  fundTestnetAccount,
+  IS_TESTNET,
 } from "./contract.js";
 import { TOKEN_ID, CONTRACT_ID } from "./config.js";
 
@@ -176,19 +179,52 @@ export default function App() {
   const [view, setView] = useState(urlPool === null ? "create" : "pool");
   const [activePool, setActivePool] = useState(urlPool);
   const [error, setError] = useState("");
+  const [unfunded, setUnfunded] = useState(false);
+  const [funding, setFunding] = useState(false);
+
+  const checkFunded = useCallback(async (a) => {
+    if (!a || !IS_TESTNET) return;
+    setUnfunded(!(await accountExists(a)));
+  }, []);
 
   useEffect(() => {
-    getConnectedAddress().then((a) => a && setAddress(a));
-  }, []);
+    getConnectedAddress().then((a) => {
+      if (a) {
+        setAddress(a);
+        checkFunded(a);
+      }
+    });
+  }, [checkFunded]);
 
   const connect = async () => {
     setError("");
     try {
-      setAddress(await connectWallet());
+      const a = await connectWallet();
+      setAddress(a);
+      checkFunded(a);
     } catch (e) {
       setError(e.message);
     }
   };
+
+  const fundSelf = async () => {
+    if (!address) return;
+    setFunding(true);
+    try {
+      await fundTestnetAccount(address);
+      setUnfunded(false);
+      setError("");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setFunding(false);
+    }
+  };
+
+  // Show the fund prompt proactively (unfunded account) or if an
+  // "Account not found" error surfaces from a contract call.
+  const needsFunding =
+    IS_TESTNET && !!address && (unfunded || /account not found/i.test(error));
 
   // enterCreate: true → land on the create form (and prompt connect); false → open-a-pool view
   const enter = async (enterCreate) => {
@@ -241,7 +277,18 @@ export default function App() {
           No contract configured — deploy with <code>scripts/deploy.sh</code> and fill <code>.env</code>.
         </div>
       )}
-      {error && <div className="banner error">{error}</div>}
+      {needsFunding && (
+        <div className="banner fund">
+          <div className="fund-text">
+            <b>Activate your testnet account</b>
+            <span>This wallet isn't funded on Stellar testnet yet — it needs free test XLM before it can create or join a pool.</span>
+          </div>
+          <button className="fund-btn" onClick={fundSelf} disabled={funding}>
+            {funding ? "Funding…" : "Fund testnet account"}
+          </button>
+        </div>
+      )}
+      {error && !/account not found/i.test(error) && <div className="banner error">{error}</div>}
 
       <nav className="tabs">
         <button className={view === "create" ? "active" : ""} onClick={() => setView("create")}>
