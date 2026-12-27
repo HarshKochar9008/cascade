@@ -14,3 +14,4 @@ dist
 # Local env
 frontend/.env
 .stellar
+cascade/.env

@@ -1,174 +1,150 @@
-# 🐝 BuzzSplit
+# 🌊 Cascade — money that moves by the second
 
-![BuzzSplit](demo/cover.png)
+**Programmable payment streams on Stellar.** Fund a stream once; value flows to
+the recipient continuously — payroll that accrues every second, subscriptions
+that pay in real time, token vesting with a cliff, grants that drip out. The
+recipient withdraws whatever has vested, any second. Cancel and the split is
+exact: the recipient keeps what vested, the sender reclaims the rest.
 
-**Group payment pools that settle on Stellar.** Open a pool, share one link, let
-everyone chip in, and pay the recipient in a single on-chain settlement — with
-automatic refunds if the goal isn't met in time.
+🌐 **[Try it live →](https://harshkochar9008.github.io/buzzsplit/)**
+· **[Explore the demo (no wallet) →](https://harshkochar9008.github.io/buzzsplit/?demo=1)**
+(Stellar testnet · [Freighter](https://www.freighter.app/) for real streams)
 
-🌐 **[Try it live →](https://harshkochar9008.github.io/buzzsplit/)** (Stellar testnet · needs [Freighter](https://www.freighter.app/))
-
-> Built for **Stellar Hacks: Full Orbit**. Soroban smart contract + React dApp,
-> on Stellar testnet.
+> Built for **Stellar Hacks: Full Orbit**. Soroban smart contract + a live React
+> dashboard, on Stellar testnet.
 
 **Live on testnet:**
-[`CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE`](https://stellar.expert/explorer/testnet/contract/CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE)
-— a full create → contribute → settle cycle has been exercised on-chain.
+[`CBSCHDRKBSK4XIXQMECT3PK4EOXQ4KXTUNS3VUHOPNHF5ACJ5T77TJZL`](https://stellar.expert/explorer/testnet/contract/CBSCHDRKBSK4XIXQMECT3PK4EOXQ4KXTUNS3VUHOPNHF5ACJ5T77TJZL)
+— a full create → accrue → withdraw cycle has been exercised on-chain.
 
-## Demo
+---
 
-![BuzzSplit](demo/screenshot.png)
+## Why streaming
 
-▶️ **[Watch the demo](demo/buzzsplit-demo.mp4)** (49s) — problem → create a pool →
-everyone chips in → settle → refund safety.
+Payments today are discrete and backward-looking: you work a month, then get
+paid; you prepay a year of SaaS; equity vests in quarterly cliffs you can't
+touch between. **Streaming makes money continuous and forward-looking.** The
+moment work happens, value is already moving. No invoices, no "payment terms,"
+no trusting a counterparty to pay you later — the funds are locked in a contract
+and vest to you by the second.
 
-## Why
-
-Splitting a group cost — a gift, rent, a shared booking — is still done over
-screenshots, IOUs and "I'll pay you back." Custodial apps hold the money and
-take a cut. BuzzSplit replaces the organizer's trust with a contract:
-
-- Contributors keep custody until the goal is met — **funds only move to the
-  recipient on settlement**.
-- If the goal is missed by the deadline, **everyone pulls their exact amount
-  back**. No one is left chasing the organizer.
-- Identity is the wallet. **No accounts, no sign-up** — just a shareable link.
+This is a real, growing category (Superfluid, Sablier on EVM). Cascade brings it
+to **Stellar**, whose entire reason for existing is fast, cheap value transfer.
 
 ## How it works
 
-One contract is a registry of many pools:
+One contract is a registry of many streams. Each stream locks a `deposit` and
+vests it linearly from `start` to `end`, with an optional `cliff`:
 
 | Action | Who | Effect |
 | --- | --- | --- |
-| `create_pool` | organizer | opens a pool (recipient, token, target, deadline) → returns a pool id |
-| `contribute` | anyone | pulls tokens into the pool, tracks your exact share |
-| `settle` | anyone | once target is met, pays the full balance to the recipient |
-| `refund` | contributor | after a missed deadline, reclaim your own funds |
+| `create_stream` | sender | locks the full deposit, returns a stream id |
+| `withdraw` | recipient | pulls any amount up to what has vested so far |
+| `cancel` | sender | stops the stream — recipient keeps vested, sender refunded the rest |
 
-Money is custodied by the contract only between contribution and settlement, and
-the refund path guarantees no contributor can be stranded. Each contributor's
-balance is tracked individually so refunds are exact and can't be double-spent.
+```
+vested(t) = 0                              if t < cliff
+          = deposit                        if t ≥ end
+          = deposit · (t − start)/(end − start)   otherwise
+withdrawable = vested(t) − already_withdrawn
+```
+
+**Solvency invariant:** the contract's balance always equals
+`Σ (deposit − withdrawn − refunded)`. It never pays out more than was deposited,
+and the sender and recipient can never jointly claim more than the deposit.
+
+One primitive expresses **payroll, subscriptions, vesting, and grants.**
+
+## What's live
+
+- Contract deployed and verified end-to-end on **Stellar testnet**.
+- A real 10-XLM stream was created on-chain, accrued per second, and the
+  recipient withdrew mid-stream ([create tx](https://stellar.expert/explorer/testnet/tx/a95f382512cd9cadd5613458f2b088ed54c55c779d13bb9fa1935bdb3ec87e85),
+  [withdraw tx](https://stellar.expert/explorer/testnet/tx/116677a58cc4757ee87ae9d66fbde84ff1e96772e3026e9d70b3271ead0556a0)).
+- A live React dashboard with **per-second ticking balances**, incoming/outgoing
+  streams, a create flow with presets, and a shareable single-stream view.
 
 ## Project layout
 
 ```
-buzzsplit/
-├── contracts/pool/        Soroban contract (Rust) + unit tests
-│   └── src/lib.rs          create / contribute / settle / refund
-├── frontend/              React + Vite dApp (Freighter wallet)
-│   └── src/contract.js     typed client over the contract (RPC + signing)
-├── scripts/deploy.sh      build → deploy to testnet → print ids
-└── Cargo.toml             workspace
+cascade/                 React + Vite dashboard (the Cascade app, v2)
+├── src/contract.js       typed client over the contract + client-side vesting
+├── src/App.jsx           live dashboard, create flow, stream view
+└── src/styles.css        the "flow" design system
+contracts/stream/        Cascade streaming contract (Rust / Soroban)
+├── src/lib.rs            create_stream / withdraw / cancel + views
+├── src/test.rs           10 functional tests (vesting, cliff, cancel, guards)
+└── src/security.rs       8 adversarial tests (auth, conservation, reentrancy)
+contracts/pool/          BuzzSplit v1 pool contract (see tag v1)
+frontend/                BuzzSplit v1 dashboard (see tag v1)
 ```
+
+> **Versions.** `v1` (tag) is **BuzzSplit** — group payment pools. `v2` is
+> **Cascade** — streaming payments, the flagship. Both contracts are deployed on
+> testnet; the live site serves Cascade.
 
 ## Run it
 
-### 1. Prerequisites
+### Contract
 
 ```bash
-# Rust toolchain + the Wasm target Soroban (CLI v30+) compiles to
-rustup default stable
 rustup target add wasm32v1-none
-
-# Stellar CLI (macOS)
-brew install stellar-cli     # or: cargo install --locked stellar-cli
+cargo test -p cascade-stream                 # 18 tests
+stellar contract build --package cascade-stream
 ```
 
-### 2. Test the contract
+### App
 
 ```bash
-cargo test
-```
-
-### 3. Deploy to testnet
-
-```bash
-# one-time: a funded testnet identity
-stellar keys generate --global deployer --network testnet --fund
-
-./scripts/deploy.sh          # prints CONTRACT_ID and TOKEN_ID
-```
-
-### 4. Run the frontend
-
-```bash
-cd frontend
-cp .env.example .env         # paste the ids printed by deploy.sh
+cd cascade
+cp .env.example .env     # or use the committed .env (testnet ids)
 npm install
-npm run dev                  # http://localhost:5173
+npm run dev              # http://localhost:5173
 ```
 
-Connect [Freighter](https://www.freighter.app/) (set to **Testnet**), create a
-pool, and share the `?pool=<id>` link. Anyone with testnet XLM can chip in.
+Connect [Freighter](https://www.freighter.app/) on **Testnet**, open a stream,
+and watch it flow. Fresh wallet? The app funds it from Friendbot in one click.
 
 ## Contract reference
 
 ```rust
-create_pool(organizer, recipient, token, title, target: i128, deadline: u64) -> u32
-contribute(pool_id: u32, from, amount: i128)
-settle(pool_id: u32)                 // permissionless; requires target met
-refund(pool_id: u32, from)           // after deadline, if target missed
-get_pool(pool_id) -> Pool
-get_contribution(pool_id, who) -> i128
-pool_count() -> u32
+create_stream(sender, recipient, token, deposit: i128,
+              start_time: u64, cliff_time: u64, end_time: u64,
+              title: String, kind: u32) -> u32
+withdraw(stream_id: u32, amount: i128)   // recipient; up to vested − withdrawn
+cancel(stream_id: u32)                     // sender; fair split, instant refund
+get_stream(stream_id) -> Stream
+vested_amount(stream_id) -> i128
+withdrawable(stream_id) -> i128
+stream_count() -> u32
 ```
 
-Errors are typed (`PoolNotFound`, `TargetNotMet`, `DeadlinePassed`, …) so the
-UI can react precisely. Amounts are in the token's smallest unit (stroops for
-XLM; 1 XLM = 10⁷ stroops).
-
-## Design notes
-
-- **Any Stellar asset works** — the pool stores a token (Stellar Asset Contract)
-  address, defaulting to native XLM, so pools can be denominated in any asset.
-- **Permissionless settlement** — once the target is reached anyone can trigger
-  the payout, so a pool never stalls on an absent organizer.
-- **No dead money in** — once the target is reached the pool rejects further
-  contributions, so nothing is accepted that can neither be refunded nor needed.
-- **Reentrancy-safe** — state is written *before* every token transfer
-  (check-effects-interactions); the refund row is zeroed before paying out, so a
-  reentrant or repeated call can't drain a pool twice.
-- **Storage won't archive out from under users** — pool, contribution and
-  instance entries bump their TTL on every touch, so funds stay reachable even
-  for long-dated pools.
+Amounts are in the token's smallest unit (stroops for XLM; 1 XLM = 10⁷ stroops).
+Any Stellar asset works; the app defaults to native XLM via the Stellar Asset
+Contract.
 
 ## Quality & security
 
-- `cargo test` — **22 tests**: 8 functional (full lifecycle + guards) and 14
-  adversarial (`src/security.rs`) that actively try to break the contract.
-- `cargo clippy --all-targets -D warnings` — clean.
-- `cargo audit` — clean; the only advisories are in `soroban-env-host`'s crypto
-  stack, a build/test-only dependency that is **not** in the deployed Wasm, and
-  are documented in `.cargo/audit.toml`.
-- `npm audit` (frontend) — 0 vulnerabilities.
-- The contract passed an adversarial security review (storage TTL, auth,
-  reentrancy/CEI, overfunding, economic edge cases); all findings were fixed.
+- `cargo test -p cascade-stream` — **18 tests**: 10 functional (linear vesting,
+  cliff gating, fair cancel, conservation, guards) and 8 adversarial
+  (`src/security.rs`).
+- `cargo clippy --all-targets -D warnings` — clean. `cargo fmt --check` — clean.
+- **Effects-before-interaction** (check-effects-interactions) on every token
+  transfer; the recipient's withdrawal is credited before payout.
+- Storage TTL management so long-dated streams never archive out from under users.
 
 ### Attacks the test suite proves are defended
 
-- **Authorization bypass** — `contribute`/`refund`/`create_pool` all fail
-  without the right signer; an attacker can't refund a victim by impersonation.
-- **Double-spend / replay** — a second refund, or refund-after-settle, is
-  rejected; no one is paid twice.
-- **Cross-pool theft** — a contribution to one pool can't be withdrawn from
-  another; pool balances are isolated.
-- **Recipient hijack** — permissionless settlement only ever pays the pool's
-  fixed recipient, never the caller.
-- **Overflow** — an accounting overflow reverts instead of wrapping to a small
-  number.
-- **Reentrancy** — a malicious token that re-enters mid-transfer is rejected by
-  Soroban's host-level re-entry guard; the invocation reverts with no partial
-  state. Our check-effects-interactions ordering is defense-in-depth on top.
-- **Fund conservation** — an invariant test asserts the contract's balance
-  always equals the sum of unsettled pool totals, and it never pays out more
-  than it took in.
-
-## Tests
-
-`cargo test` covers the full lifecycle: funding + settlement, refunds after a
-missed deadline, overfunding rejection, and the guards (settle below target,
-refund before deadline, contribute after deadline, double-settle, pool
-isolation).
+- **Authorization** — only the recipient can `withdraw`, only the sender can
+  `cancel`; an attacker signing instead is rejected.
+- **Double-spend** — a second withdraw past what's vested, or after a full
+  withdrawal, is rejected; no stream pays out twice.
+- **Fair cancellation** — recipient gets exactly the vested amount, sender gets
+  exactly the remainder; their claims always sum to the deposit, never more.
+- **Cross-stream isolation** — draining one stream can't touch another's funds.
+- **Reentrancy** — a malicious token that re-enters mid-payout is rejected by
+  Soroban's host-level re-entry guard; the call reverts with no partial state.
+  Check-effects-interactions is defense-in-depth on top.
 
 ## License
 
