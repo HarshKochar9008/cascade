@@ -1,5 +1,7 @@
 # 🌊 Cascade — money that moves by the second
 
+![Cascade](cascade/demo/cover.png)
+
 **Programmable payment streams on Stellar.** Fund a stream once; value flows to
 the recipient continuously — payroll that accrues every second, subscriptions
 that pay in real time, token vesting with a cliff, grants that drip out. The
