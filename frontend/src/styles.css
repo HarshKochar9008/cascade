@@ -3,7 +3,6 @@
 /* ── Cascade pools design system · Swiss-minimal fintech ──────────────── */
 :root {
   --bg: #0f172a;
-  --bg-elev: #131c31;
   --fg: #f8fafc;
   --card: #1a2235;
   --muted: #212b42;
@@ -14,14 +13,12 @@
   --primary-bright: #fbbf24;
   --on-primary: #0f172a;
   --success: #10b981; /* emerald — settled */
-  --success-soft: rgba(16, 185, 129, 0.12);
   --danger: #ef4444;
   --ring: rgba(245, 158, 11, 0.55);
 
   --r-sm: 10px;
   --r-md: 14px;
   --r-lg: 20px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 24px 60px -20px rgba(0, 0, 0, 0.55);
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   color-scheme: dark;
 }
@@ -68,7 +65,7 @@ body {
   margin: 0;
 }
 .brand h1 b { color: var(--primary); font-weight: 700; }
-.logo-bee { font-size: 27px; line-height: 1; filter: drop-shadow(0 0 11px rgba(245, 158, 11, 0.5)); }
+.logo-wave { font-size: 27px; line-height: 1; filter: drop-shadow(0 0 11px rgba(245, 158, 11, 0.5)); }
 .header-spacer { flex: 1; }
 
 .wallet-btn,
@@ -417,7 +414,7 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 .hero-hills .hill-2 { fill: #4f6a7e; opacity: 0.8; }
 .hero-hills .hill-1 { fill: #33564f; }
 .hero-mound {
-  /* contact shadow — slides horizontally with the bee, fades as it lifts away */
+  /* contact shadow — slides horizontally with the wave, fades as it lifts away */
   position: absolute;
   left: 50%;
   bottom: clamp(48px, 11vh, 104px);
@@ -428,7 +425,7 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
   background: radial-gradient(50% 50% at 50% 50%, rgba(20, 30, 45, 0.5) 0%, rgba(20, 30, 45, 0) 72%);
 }
 /* follow layer: lazily eases toward the cursor (~1.5s lag) */
-.hero-bee {
+.hero-wave {
   position: absolute;
   left: 50%;
   bottom: clamp(60px, 12.5vh, 122px);
@@ -438,20 +435,20 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
   will-change: transform;
 }
 /* flip layer: turns to face the direction of travel */
-.hero-bee-face {
+.hero-wave-face {
   display: inline-block;
   transform: scaleX(var(--bface, 1));
   transition: transform 0.45s var(--ease);
 }
 /* idle-float layer */
-.hero-bee-emoji {
+.hero-wave-emoji {
   display: inline-block;
   font-size: clamp(60px, 10vw, 112px);
   line-height: 1;
   filter: drop-shadow(0 16px 26px rgba(40, 20, 60, 0.4)) drop-shadow(0 0 22px rgba(255, 220, 140, 0.4));
-  animation: bee-float 5.5s ease-in-out infinite;
+  animation: wave-float 5.5s ease-in-out infinite;
 }
-@keyframes bee-float {
+@keyframes wave-float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-11px); }
 }
@@ -518,5 +515,5 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
-  .hero-bee-emoji { animation: none; }
+  .hero-wave-emoji { animation: none; }
 }

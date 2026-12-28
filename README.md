@@ -1,12 +1,14 @@
-# 🌊 Cascade — money that moves by the second
+# 🌊 Cascade — pool and stream money on Stellar
 
-![Cascade](cascade/demo/cover.png)
+![Cascade](demo/cover.png)
 
-**Programmable payment streams on Stellar.** Fund a stream once; value flows to
-the recipient continuously — payroll that accrues every second, subscriptions
-that pay in real time, token vesting with a cliff, grants that drip out. The
-recipient withdraws whatever has vested, any second. Cancel and the split is
-exact: the recipient keeps what vested, the sender reclaims the rest.
+Two ways to move money, both held by smart contracts instead of a middleman:
+
+- **Pools** collect from a group. If the target is met, anyone can trigger the
+  payout. If the deadline passes first, everyone takes back exactly what they
+  put in.
+- **Streams** pay one person by the second: payroll, subscriptions, vesting with
+  a locked period, and grants. Cancel at any time and the split is exact.
 
 🌐 **[Try it live →](https://harshkochar9008.github.io/cascade/)**
 · **[Explore the demo (no wallet) →](https://harshkochar9008.github.io/cascade/?demo=1)**
@@ -24,7 +26,7 @@ exact: the recipient keeps what vested, the sender reclaims the rest.
 ▶️ **[Watch the 36s demo](cascade/demo/cascade-demo.mp4)** — the problem → streaming
 concept → live dashboard → open a stream → fair cancellation → on Stellar.
 
-![Cascade dashboard](cascade/demo/dashboard.png)
+![Pools in the Cascade app](demo/screenshot.png)
 
 ---
 
@@ -64,6 +66,18 @@ and the sender and recipient can never jointly claim more than the deposit.
 
 One primitive expresses **payroll, subscriptions, vesting, and grants.**
 
+### Pools
+
+A second contract is a registry of many pools, each with a recipient, a target
+and a deadline:
+
+| Action | Who | Effect |
+| --- | --- | --- |
+| `create_pool` | organizer | opens the pool, returns an id to share as a link |
+| `contribute` | anyone | pays in until the target is met or the deadline passes |
+| `settle` | anyone | once the target is met, pays everything to the recipient |
+| `refund` | contributor | after a missed deadline, returns their exact amount |
+
 ## What's live
 
 - Contract deployed and verified end-to-end on **Stellar testnet**.
@@ -88,9 +102,12 @@ server/                  Optional read-only indexer + API (Node, SQLite)
 shared/                  Stellar client, bulk ledger reader, amounts, contract ids
 contracts/stream/        Cascade streaming contract (Rust / Soroban)
 ├── src/lib.rs            create_stream / withdraw / cancel + views
-├── src/test.rs           10 functional tests (vesting, cliff, cancel, guards)
-└── src/security.rs       8 adversarial tests (auth, conservation, reentrancy)
+├── src/test.rs           9 functional tests (vesting, cliff, cancel, guards)
+└── src/security.rs       9 adversarial tests (auth, conservation, reentrancy)
 contracts/pool/          Pool contract, first released as v1
+├── src/lib.rs            create_pool / contribute / settle / refund + views
+├── src/test.rs           17 functional tests (lifecycle, deadlines, edge cases)
+└── src/security.rs       14 adversarial tests (auth, theft, overflow, reentrancy)
 frontend/                Original pools-only dashboard (tag v1)
 ```
 
@@ -100,12 +117,12 @@ frontend/                Original pools-only dashboard (tag v1)
 
 ## Run it
 
-### Contract
+### Contracts
 
 ```bash
 rustup target add wasm32v1-none
-cargo test -p cascade-stream                 # 18 tests
-stellar contract build --package cascade-stream
+cargo test --workspace                       # 49 tests
+stellar contract build
 ```
 
 ### App

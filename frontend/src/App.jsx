@@ -37,20 +37,20 @@ const ArrowIcon = (p) => <Ico {...p} d={<><path d="M5 12h14" /><path d="m12 5 7 
 const UndoIcon = (p) => <Ico {...p} d={<><path d="M9 14 4 9l5-5" /><path d="M4 9h11a6 6 0 0 1 0 12h-3" /></>} />;
 
 function Logo({ size = 27 }) {
-  return <span className="logo-bee" style={{ fontSize: size }} role="img" aria-label="Cascade">🌊</span>;
+  return <span className="logo-wave" style={{ fontSize: size }} role="img" aria-label="Cascade">🌊</span>;
 }
 
 /* ───────────────────────── landing hero ───────────────────────── */
 function HeroScene() {
-  // Pure-CSS/SVG dusk scene: layered hills + sun glow + the bee "character".
-  // The bee lazily trails the cursor (~1.5s eased lag) and turns to face it.
+  // Pure-CSS/SVG dusk scene: layered hills + sun glow + the wave "character".
+  // The wave lazily trails the cursor (~1.5s eased lag) and turns to face it.
   const sceneRef = useRef(null);
-  const beeRef = useRef(null);
+  const waveRef = useRef(null);
 
   useEffect(() => {
     const scene = sceneRef.current;
-    const bee = beeRef.current;
-    if (!scene || !bee) return;
+    const wave = waveRef.current;
+    if (!scene || !wave) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     if (window.matchMedia?.("(hover: none)").matches) return; // skip on touch
 
@@ -58,7 +58,7 @@ function HeroScene() {
     const measure = () => {
       scene.style.setProperty("--bx", "0px");
       scene.style.setProperty("--by", "0px");
-      const r = bee.getBoundingClientRect();
+      const r = wave.getBoundingClientRect();
       base = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     };
     measure();
@@ -72,8 +72,8 @@ function HeroScene() {
       const cy = e.clientY;
       raf = requestAnimationFrame(() => {
         const maxX = Math.min(window.innerWidth * 0.42, 540);
-        let dx = Math.max(-maxX, Math.min(maxX, cx - base.x));
-        let dy = Math.max(-320, Math.min(150, cy - base.y));
+        const dx = Math.max(-maxX, Math.min(maxX, cx - base.x));
+        const dy = Math.max(-320, Math.min(150, cy - base.y));
         scene.style.setProperty("--bx", dx.toFixed(1) + "px");
         scene.style.setProperty("--by", dy.toFixed(1) + "px");
         if (dx > 14) scene.style.setProperty("--bface", "-1");
@@ -99,9 +99,9 @@ function HeroScene() {
         <path className="hill hill-1" d="M0 360 C 260 320 560 360 820 345 S 1220 320 1440 360 V420 H0 Z" />
       </svg>
       <div className="hero-mound" />
-      <div className="hero-bee" ref={beeRef}>
-        <span className="hero-bee-face">
-          <span className="hero-bee-emoji" role="img" aria-label="Cascade wave">🌊</span>
+      <div className="hero-wave" ref={waveRef}>
+        <span className="hero-wave-face">
+          <span className="hero-wave-emoji" role="img" aria-label="Cascade wave">🌊</span>
         </span>
       </div>
     </div>
