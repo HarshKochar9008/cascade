@@ -27,6 +27,7 @@ export const DownIcon = make(<><path d="M12 3v11M7 10l5 5 5-5" /><path d="M4 20h
 export const StopIcon = make(<><circle cx="12" cy="12" r="9" /><rect className="f" x="9" y="9" width="6" height="6" rx="1" /></>);
 export const OutIcon = make(<path d="M7 17 17 7M9 7h8v8" />);
 export const SwapIcon = make(<path d="M4 8h15l-4-4M20 16H5l4 4" />);
+export const NetworkIcon = make(<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18" /></>);
 export const PowerIcon = make(<><path d="M12 3v9" /><path d="M6.5 7a8 8 0 1 0 11 0" /></>);
 export const DropIcon = make(<path className="f" d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" />);
 export const BackIcon = make(<path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3" />);

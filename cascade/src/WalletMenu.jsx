@@ -1,18 +1,18 @@
 import React, { useEffect, useRef, useState } from "react";
 import { short, xlm } from "./format.js";
-import { CopyIcon, DropIcon, OutIcon, PowerIcon, SwapIcon } from "./icons.jsx";
+import { CopyIcon, DropIcon, NetworkIcon, OutIcon, PowerIcon, SwapIcon } from "./icons.jsx";
 import { Avatar } from "./ui.jsx";
 
 const LOW = 50_000_000n; // 5 XLM
 
 export default function WalletMenu({ wallet, busy, onCopy, onFund, onDisconnect }) {
   const [open, setOpen] = useState(false);
-  const [switching, setSwitching] = useState(false);
+  const [tip, setTip] = useState(null); // null, "network" or "account"
   const root = useRef(null);
   const { address, balance, rightNetwork } = wallet;
 
   useEffect(() => {
-    if (!open) { setSwitching(false); return undefined; }
+    if (!open) { setTip(null); return undefined; }
     const onDown = (e) => { if (!root.current?.contains(e.target)) setOpen(false); };
     const onKey = (e) => {
       if (e.key !== "Escape") return;
@@ -27,8 +27,9 @@ export default function WalletMenu({ wallet, busy, onCopy, onFund, onDisconnect 
     };
   }, [open]);
   // A switch made in Freighter has arrived.
-  useEffect(() => setSwitching(false), [address]);
+  useEffect(() => setTip(null), [address, rightNetwork]);
 
+  const toggle = (name) => () => setTip(tip === name ? null : name);
   const run = (action) => () => { setOpen(false); action(); };
   return (
     <div className="wallet" ref={root}>
@@ -41,15 +42,17 @@ export default function WalletMenu({ wallet, busy, onCopy, onFund, onDisconnect 
           <div className="menu-head">
             <strong>{balance === undefined ? "Checking balance…" : balance === null ? "0 XLM" : xlm(balance.total)}</strong>
             <p>{balance ? `${xlm(balance.spendable)} available to use` : balance === null ? "Not active on testnet yet" : ""}</p>
-            <p className={rightNetwork ? "" : "bad-text"}>{rightNetwork ? "Stellar testnet" : "Wrong network. Switch Freighter to Testnet."}</p>
+            <p className={rightNetwork ? "" : "bad-text"}>{rightNetwork ? "Stellar testnet" : "Freighter is on the wrong network"}</p>
           </div>
+          {!rightNetwork && <button aria-expanded={tip === "network"} onClick={toggle("network")}><NetworkIcon />Switch to Testnet</button>}
+          {tip === "network" && <p className="menu-tip">Websites can’t change this for you. Open Freighter from your browser’s toolbar, open its network menu and pick Test Net. This page follows within a few seconds.</p>}
           <button onClick={run(onCopy)}><CopyIcon />Copy address</button>
           <a href={`https://stellar.expert/explorer/testnet/account/${address}`} target="_blank" rel="noreferrer" onClick={() => setOpen(false)}><OutIcon />View on explorer</a>
           {(balance === null || (balance && balance.spendable < LOW)) && (
             <button disabled={busy} onClick={run(onFund)}><DropIcon />Get free test XLM</button>
           )}
-          <button aria-expanded={switching} onClick={() => setSwitching(!switching)}><SwapIcon />Switch account</button>
-          {switching && <p className="menu-tip">Open Freighter and pick another account. This page follows within a few seconds. If it disconnects, the new account needs your approval: press Connect wallet.</p>}
+          <button aria-expanded={tip === "account"} onClick={toggle("account")}><SwapIcon />Switch account</button>
+          {tip === "account" && <p className="menu-tip">Open Freighter and pick another account. This page follows within a few seconds. If it disconnects, the new account needs your approval: press Connect wallet.</p>}
           <button onClick={run(onDisconnect)}><PowerIcon />Disconnect</button>
         </div>
       )}
