@@ -70,7 +70,7 @@ Identity is the wallet, so a pool is just a `?pool=<id>` link you share.
 
 ## Links to fill in
 
-- Live demo: https://harshkochar9008.github.io/cascade/
+- Live demo: https://cascade-stellar.vercel.app/
 - GitHub repo: https://github.com/HarshKochar9008/cascade
 - Demo video: `<youtube/loom url>`
 - Live frontend (optional, if deployed): `<url>`

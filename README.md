@@ -10,8 +10,8 @@ Two ways to move money, both held by smart contracts instead of a middleman:
 - **Streams** pay one person by the second: payroll, subscriptions, vesting with
   a locked period, and grants. Cancel at any time and the split is exact.
 
-🌐 **[Try it live →](https://harshkochar9008.github.io/cascade/)**
-· **[Explore the demo (no wallet) →](https://harshkochar9008.github.io/cascade/?demo=1)**
+🌐 **[Try it live →](https://cascade-stellar.vercel.app/)**
+· **[Explore the demo (no wallet) →](https://cascade-stellar.vercel.app/?demo=1)**
 (Stellar testnet · [Freighter](https://www.freighter.app/) for real streams)
 
 > Built for **Stellar Hacks: Full Orbit**. Soroban smart contract + a live React
