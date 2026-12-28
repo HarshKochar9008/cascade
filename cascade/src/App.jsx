@@ -75,6 +75,7 @@ export default function App() {
   const request = useRef(0);
   const toastTimer = useRef(null);
   const latestMove = useRef(null);
+  const acting = useRef(false);
   const lastHash = useRef(null);
   const latestAddress = useRef(address);
   latestAddress.current = address;
@@ -172,6 +173,9 @@ export default function App() {
     setError("");
     if (demo) { flash("This is sample data. Connect a wallet to move real test XLM."); return; }
     if (!address) { await connect(); return; }
+    // A disabled button only takes effect after a render; this stops a fast second click.
+    if (acting.current) return;
+    acting.current = true;
     setBusy(true);
     lastHash.current = null;
     try {
@@ -187,6 +191,7 @@ export default function App() {
       setError(friendlyError(e).message);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
+      acting.current = false;
       setStage(null);
       setBusy(false);
     }

@@ -1,5 +1,5 @@
 #![no_std]
-//! BuzzSplit — on-chain group payment pools on Stellar / Soroban.
+//! Cascade pools — on-chain group payment pools on Stellar / Soroban.
 //!
 //! A single contract instance acts as a registry of many pools. Anyone can:
 //!   1. `create_pool` — open a pool with a recipient, a token, a funding target
@@ -113,10 +113,10 @@ pub struct Refunded {
 }
 
 #[contract]
-pub struct BuzzSplit;
+pub struct CascadePool;
 
 #[contractimpl]
-impl BuzzSplit {
+impl CascadePool {
     /// Open a new pool. `organizer` must authorize. Returns the new pool id.
     pub fn create_pool(
         env: Env,

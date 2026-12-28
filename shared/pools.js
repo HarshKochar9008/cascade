@@ -1,4 +1,4 @@
-// Client for the BuzzSplit pool contract, used by both apps.
+// Client for the pool contract, used by both apps.
 import { POOL_ERRORS } from "./errors.js";
 import { addr, i128, u32, u64, str, toStroops, contractClient } from "./stellar.js";
 

@@ -4,7 +4,7 @@ export const short = (a) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "");
 
 export function xlm(stroops) {
   const [whole, frac] = fromStroops(stroops).split(".");
-  const grouped = whole.replace(/\B(?=(\d{3})+$)/g, ",");
+  const grouped = BigInt(whole).toLocaleString("en-US");
   return `${grouped}${frac ? `.${frac}` : ""} XLM`;
 }
 

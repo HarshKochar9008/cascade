@@ -8,7 +8,7 @@ import {
 } from "./icons.jsx";
 import { Logo, Waves, useOnScreen } from "./ui.jsx";
 
-const REPO = "https://github.com/HarshKochar9008/buzzsplit";
+const REPO = "https://github.com/HarshKochar9008/cascade";
 const contractUrl = (id) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 
 const pool = { view: "new", mode: "pool" };

@@ -8,8 +8,8 @@ that pay in real time, token vesting with a cliff, grants that drip out. The
 recipient withdraws whatever has vested, any second. Cancel and the split is
 exact: the recipient keeps what vested, the sender reclaims the rest.
 
-🌐 **[Try it live →](https://harshkochar9008.github.io/buzzsplit/)**
-· **[Explore the demo (no wallet) →](https://harshkochar9008.github.io/buzzsplit/?demo=1)**
+🌐 **[Try it live →](https://harshkochar9008.github.io/cascade/)**
+· **[Explore the demo (no wallet) →](https://harshkochar9008.github.io/cascade/?demo=1)**
 (Stellar testnet · [Freighter](https://www.freighter.app/) for real streams)
 
 > Built for **Stellar Hacks: Full Orbit**. Soroban smart contract + a live React
@@ -90,13 +90,13 @@ contracts/stream/        Cascade streaming contract (Rust / Soroban)
 ├── src/lib.rs            create_stream / withdraw / cancel + views
 ├── src/test.rs           10 functional tests (vesting, cliff, cancel, guards)
 └── src/security.rs       8 adversarial tests (auth, conservation, reentrancy)
-contracts/pool/          BuzzSplit v1 pool contract (see tag v1)
-frontend/                BuzzSplit v1 dashboard (see tag v1)
+contracts/pool/          Pool contract, first released as v1
+frontend/                Original pools-only dashboard (tag v1)
 ```
 
-> **Versions.** `v1` (tag) is **BuzzSplit** — group payment pools. `v2` is
-> **Cascade** — streaming payments, the flagship. Both contracts are deployed on
-> testnet; the live site serves Cascade.
+> **Versions.** `v1` (tag) introduced group payment pools and `v2` added
+> streaming payments. The app in `cascade/` now covers both. Both contracts are
+> deployed on testnet.
 
 ## Run it
 

@@ -1,4 +1,4 @@
-# BuzzSplit — DoraHacks submission pack
+# Cascade pools — DoraHacks submission pack
 
 Copy-paste material for the "Full Orbit" BUIDL submission. Fill the repo + video
 links where marked `<…>`.
@@ -13,7 +13,7 @@ refunds if the goal isn't met.
 ## Elevator pitch (3–4 sentences)
 
 Splitting a group cost — a gift, rent, a shared booking — still runs on
-screenshots, IOUs and "I'll pay you back." BuzzSplit replaces the organizer's
+screenshots, IOUs and "I'll pay you back." Cascade replaces the organizer's
 trust with a Soroban contract: contributors keep custody until the goal is met,
 funds move to the recipient in a single on-chain settlement, and if the deadline
 passes short of target everyone pulls their exact amount back. No accounts, no
@@ -46,7 +46,7 @@ Identity is the wallet, so a pool is just a `?pool=<id>` link you share.
   (defaults to native XLM via the Stellar Asset Contract).
 - **Frontend:** React + Vite, Freighter wallet, `@stellar/stellar-sdk` RPC
   client that builds, simulates, signs and submits contract calls.
-- **Tests:** 22 tests — 8 functional (lifecycle + guards) and 14 adversarial
+- **Tests:** 31 tests — 17 functional (lifecycle, guards, edge cases) and 14 adversarial
   (auth bypass, impersonation, double-spend, cross-pool theft, overflow,
   reentrancy, fund-conservation invariant). Clippy + cargo-audit + npm-audit
   clean.
@@ -70,8 +70,8 @@ Identity is the wallet, so a pool is just a `?pool=<id>` link you share.
 
 ## Links to fill in
 
-- Live demo: https://harshkochar9008.github.io/buzzsplit/
-- GitHub repo: https://github.com/HarshKochar9008/buzzsplit
+- Live demo: https://harshkochar9008.github.io/cascade/
+- GitHub repo: https://github.com/HarshKochar9008/cascade
 - Demo video: `<youtube/loom url>`
 - Live frontend (optional, if deployed): `<url>`
 

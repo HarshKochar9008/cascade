@@ -1,4 +1,4 @@
-// BuzzSplit's client: shared Stellar helpers plus the pool contract calls.
+// The pools-only app's client: shared Stellar helpers plus the pool contract calls.
 import { createPoolClient } from "../../shared/pools.js";
 import { CONTRACT_ID } from "./config.js";
 

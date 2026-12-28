@@ -9,7 +9,7 @@ use soroban_sdk::{
 /// users. Returns everything a test needs.
 struct Setup {
     env: Env,
-    contract: BuzzSplitClient<'static>,
+    contract: CascadePoolClient<'static>,
     token: Address,
     token_admin: token::StellarAssetClient<'static>,
     token_client: token::Client<'static>,
@@ -23,8 +23,8 @@ fn setup() -> Setup {
     let env = Env::default();
     env.mock_all_auths();
 
-    let contract_id = env.register(BuzzSplit, ());
-    let contract = BuzzSplitClient::new(&env, &contract_id);
+    let contract_id = env.register(CascadePool, ());
+    let contract = CascadePoolClient::new(&env, &contract_id);
 
     // A mock asset to contribute with.
     let issuer = Address::generate(&env);
@@ -195,4 +195,145 @@ fn multiple_independent_pools() {
 
     // Silence unused-field warnings for fields only some tests read.
     let _ = &s.token_admin;
+}
+
+#[test]
+fn deadline_is_exact_to_the_second() {
+    let s = setup();
+    let pool_id = open_pool(&s, 100, 1_000);
+    s.env.ledger().set_timestamp(999);
+    s.contract.contribute(&pool_id, &s.alice, &10);
+    let early = s.contract.try_refund(&pool_id, &s.alice);
+    assert_eq!(
+        early.err().unwrap().unwrap(),
+        Error::DeadlineNotReached.into()
+    );
+
+    s.env.ledger().set_timestamp(1_000);
+    let late = s.contract.try_contribute(&pool_id, &s.bob, &10);
+    assert_eq!(late.err().unwrap().unwrap(), Error::DeadlinePassed.into());
+    s.contract.refund(&pool_id, &s.alice);
+    assert_eq!(s.token_client.balance(&s.alice), 1_000);
+}
+
+#[test]
+fn bad_pool_settings_are_rejected() {
+    let s = setup();
+    s.env.ledger().set_timestamp(500);
+    for (target, deadline, expected) in [
+        (0, 1_000, Error::InvalidAmount),
+        (-1, 1_000, Error::InvalidAmount),
+        (100, 500, Error::InvalidDeadline),
+        (100, 499, Error::InvalidDeadline),
+    ] {
+        let title = String::from_str(&s.env, "Bad");
+        let result = s.contract.try_create_pool(
+            &s.organizer,
+            &s.recipient,
+            &s.token,
+            &title,
+            &target,
+            &deadline,
+        );
+        assert_eq!(result.err().unwrap().unwrap(), expected.into());
+    }
+    assert_eq!(s.contract.pool_count(), 0);
+}
+
+#[test]
+fn zero_and_negative_contributions_are_rejected() {
+    let s = setup();
+    let pool_id = open_pool(&s, 100, 1_000);
+    for amount in [0, -1, i128::MIN] {
+        let result = s.contract.try_contribute(&pool_id, &s.alice, &amount);
+        assert_eq!(result.err().unwrap().unwrap(), Error::InvalidAmount.into());
+    }
+    assert_eq!(s.contract.get_pool(&pool_id).total, 0);
+}
+
+#[test]
+fn paying_over_the_target_pays_everything_out() {
+    let s = setup();
+    let pool_id = open_pool(&s, 100, 1_000);
+    s.contract.contribute(&pool_id, &s.alice, &99);
+    s.contract.contribute(&pool_id, &s.bob, &50);
+    s.contract.settle(&pool_id);
+    assert_eq!(s.token_client.balance(&s.recipient), 149);
+    assert_eq!(s.token_client.balance(&s.contract.address), 0);
+}
+
+#[test]
+fn repeat_contributions_add_up_and_refund_together() {
+    let s = setup();
+    let pool_id = open_pool(&s, 100, 1_000);
+    for amount in [1, 20, 30] {
+        s.contract.contribute(&pool_id, &s.alice, &amount);
+    }
+    assert_eq!(s.contract.get_contribution(&pool_id, &s.alice), 51);
+    s.env.ledger().set_timestamp(1_000);
+    s.contract.refund(&pool_id, &s.alice);
+    assert_eq!(s.token_client.balance(&s.alice), 1_000);
+    assert_eq!(s.contract.get_contribution(&pool_id, &s.alice), 0);
+}
+
+#[test]
+fn twenty_contributors_each_get_their_exact_amount_back() {
+    let s = setup();
+    let pool_id = open_pool(&s, 1_000, 1_000);
+    let people: [Address; 20] = core::array::from_fn(|_| Address::generate(&s.env));
+    for (i, who) in people.iter().enumerate() {
+        s.token_admin.mint(who, &100);
+        s.contract.contribute(&pool_id, who, &(i as i128 + 1));
+    }
+    assert_eq!(s.contract.get_pool(&pool_id).total, 210);
+
+    s.env.ledger().set_timestamp(1_000);
+    for who in people.iter().rev() {
+        s.contract.refund(&pool_id, who);
+        assert_eq!(s.token_client.balance(who), 100);
+    }
+    assert_eq!(s.contract.get_pool(&pool_id).total, 0);
+    assert_eq!(s.token_client.balance(&s.contract.address), 0);
+}
+
+#[test]
+fn funded_pool_still_pays_out_after_the_deadline() {
+    let s = setup();
+    let pool_id = open_pool(&s, 100, 1_000);
+    s.contract.contribute(&pool_id, &s.alice, &100);
+    s.env.ledger().set_timestamp(5_000);
+    let refund = s.contract.try_refund(&pool_id, &s.alice);
+    assert_eq!(
+        refund.err().unwrap().unwrap(),
+        Error::TargetAlreadyMet.into()
+    );
+    s.contract.settle(&pool_id);
+    assert_eq!(s.token_client.balance(&s.recipient), 100);
+}
+
+#[test]
+fn unaffordable_contribution_changes_nothing() {
+    let s = setup();
+    let pool_id = open_pool(&s, 5_000, 1_000);
+    assert!(s
+        .contract
+        .try_contribute(&pool_id, &s.alice, &1_001)
+        .is_err());
+    assert_eq!(s.contract.get_pool(&pool_id).total, 0);
+    assert_eq!(s.contract.get_contribution(&pool_id, &s.alice), 0);
+    assert_eq!(s.token_client.balance(&s.alice), 1_000);
+}
+
+#[test]
+fn organizer_can_collect_for_themselves() {
+    let s = setup();
+    let title = String::from_str(&s.env, "Rent");
+    let pool_id = s
+        .contract
+        .create_pool(&s.alice, &s.alice, &s.token, &title, &300, &1_000);
+    s.contract.contribute(&pool_id, &s.alice, &100);
+    s.contract.contribute(&pool_id, &s.bob, &200);
+    s.contract.settle(&pool_id);
+    assert_eq!(s.token_client.balance(&s.alice), 1_200);
+    assert_eq!(s.token_client.balance(&s.bob), 800);
 }

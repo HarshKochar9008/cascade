@@ -7,7 +7,7 @@ export function createIndexer({ db, reader, server, contracts, pollMs, log = con
   const identity = JSON.stringify(contracts);
   let timer = null;
   let running = null;
-  let stopped = false;
+  const stopping = new AbortController();
 
   // Read every stream, pool and known contribution, then follow events from the
   // oldest ledger RPC still has. Used on first run and after a long outage.
@@ -33,7 +33,7 @@ export function createIndexer({ db, reader, server, contracts, pollMs, log = con
       cursor = "";
     }
 
-    for (let done = false; !done && !stopped;) {
+    for (let done = false; !done && !stopping.signal.aborted;) {
       // Leave headroom: the oldest ledger can expire between the two calls.
       const start = Math.max(Number(db.getMeta("start")), health.oldestLedger) + 10;
       const page = await reader.readEvents(cursor ? { cursor } : { startLedger: start });
@@ -64,7 +64,7 @@ export function createIndexer({ db, reader, server, contracts, pollMs, log = con
       log.error(`[indexer] sync failed, retrying: ${status.error}`);
       delay = pollMs * 3;
     }
-    if (!stopped) timer = setTimeout(() => { running = loop(); }, delay);
+    if (!stopping.signal.aborted) timer = setTimeout(() => { running = loop(); }, delay);
   }
 
   return {
@@ -72,7 +72,7 @@ export function createIndexer({ db, reader, server, contracts, pollMs, log = con
     status: () => ({ ...status }),
     start: () => { running = loop(); },
     stop: async () => {
-      stopped = true;
+      stopping.abort();
       clearTimeout(timer);
       await running;
     },

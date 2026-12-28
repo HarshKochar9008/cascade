@@ -13,7 +13,7 @@ use soroban_sdk::{
 
 struct World {
     env: Env,
-    contract: BuzzSplitClient<'static>,
+    contract: CascadePoolClient<'static>,
     contract_addr: Address,
     token: Address,
     token_client: token::Client<'static>,
@@ -33,8 +33,8 @@ fn world_no_auth() -> World {
 }
 
 fn build(env: Env) -> World {
-    let contract_addr = env.register(BuzzSplit, ());
-    let contract = BuzzSplitClient::new(&env, &contract_addr);
+    let contract_addr = env.register(CascadePool, ());
+    let contract = CascadePoolClient::new(&env, &contract_addr);
 
     let issuer = Address::generate(&env);
     let sac = env.register_stellar_asset_contract_v2(issuer);
@@ -423,8 +423,8 @@ fn balance_conservation_across_lifecycle() {
 // 7. REENTRANCY — a malicious token must not corrupt accounting
 // ============================================================
 //
-// `EvilToken` masquerades as the pool's token. When BuzzSplit calls its
-// `transfer` during a contribution, it tries to RE-ENTER BuzzSplit.contribute.
+// `EvilToken` masquerades as the pool's token. When CascadePool calls its
+// `transfer` during a contribution, it tries to RE-ENTER CascadePool.contribute.
 // Soroban's host forbids contract re-entry ("Contract re-entry is not allowed"),
 // so the attack is rejected at the platform level and the whole atomic
 // invocation reverts — no partial state is written. This is a stronger
@@ -436,9 +436,11 @@ pub struct EvilToken;
 
 #[contractimpl]
 impl EvilToken {
-    /// Point the token at the BuzzSplit contract / pool / attacker to re-enter.
-    pub fn arm(env: Env, buzz: Address, pool_id: u32, attacker: Address) {
-        env.storage().instance().set(&symbol_short!("buzz"), &buzz);
+    /// Point the token at the CascadePool contract / pool / attacker to re-enter.
+    pub fn arm(env: Env, cascade: Address, pool_id: u32, attacker: Address) {
+        env.storage()
+            .instance()
+            .set(&symbol_short!("cascade"), &cascade);
         env.storage()
             .instance()
             .set(&symbol_short!("pool"), &pool_id);
@@ -450,7 +452,7 @@ impl EvilToken {
             .set(&symbol_short!("struck"), &false);
     }
 
-    /// Token-interface `transfer`. Re-enters BuzzSplit exactly once.
+    /// Token-interface `transfer`. Re-enters CascadePool exactly once.
     pub fn transfer(env: Env, _from: Address, _to: Address, amount: i128) {
         let struck: bool = env
             .storage()
@@ -461,10 +463,10 @@ impl EvilToken {
             env.storage()
                 .instance()
                 .set(&symbol_short!("struck"), &true);
-            let buzz: Address = env
+            let cascade: Address = env
                 .storage()
                 .instance()
-                .get(&symbol_short!("buzz"))
+                .get(&symbol_short!("cascade"))
                 .unwrap();
             let pool: u32 = env
                 .storage()
@@ -473,7 +475,7 @@ impl EvilToken {
                 .unwrap();
             let atk: Address = env.storage().instance().get(&symbol_short!("atk")).unwrap();
             // Re-enter the contract mid-transfer.
-            BuzzSplitClient::new(&env, &buzz).contribute(&pool, &atk, &amount);
+            CascadePoolClient::new(&env, &cascade).contribute(&pool, &atk, &amount);
         }
     }
 }
@@ -483,8 +485,8 @@ fn reentrant_token_attack_is_rejected() {
     let env = Env::default();
     env.mock_all_auths();
 
-    let buzz_addr = env.register(BuzzSplit, ());
-    let buzz = BuzzSplitClient::new(&env, &buzz_addr);
+    let cascade_addr = env.register(CascadePool, ());
+    let cascade = CascadePoolClient::new(&env, &cascade_addr);
     let evil_addr = env.register(EvilToken, ());
     let evil = EvilTokenClient::new(&env, &evil_addr);
 
@@ -493,7 +495,7 @@ fn reentrant_token_attack_is_rejected() {
     let attacker = Address::generate(&env);
 
     // Pool denominated in the malicious token.
-    let pool_id = buzz.create_pool(
+    let pool_id = cascade.create_pool(
         &organizer,
         &recipient,
         &evil_addr,
@@ -501,20 +503,20 @@ fn reentrant_token_attack_is_rejected() {
         &100,
         &1_000,
     );
-    evil.arm(&buzz_addr, &pool_id, &attacker);
+    evil.arm(&cascade_addr, &pool_id, &attacker);
 
     // The contribution triggers EvilToken.transfer, which tries to re-enter
-    // BuzzSplit. The host rejects the re-entry, so the whole call fails.
-    let res = buzz.try_contribute(&pool_id, &attacker, &60);
+    // CascadePool. The host rejects the re-entry, so the whole call fails.
+    let res = cascade.try_contribute(&pool_id, &attacker, &60);
     assert!(
         res.is_err(),
         "reentrant attack must be rejected by the host"
     );
 
     // The atomic invocation reverted: NO partial state was committed.
-    assert_eq!(buzz.get_pool(&pool_id).total, 0, "no funds recorded");
+    assert_eq!(cascade.get_pool(&pool_id).total, 0, "no funds recorded");
     assert_eq!(
-        buzz.get_contribution(&pool_id, &attacker),
+        cascade.get_contribution(&pool_id, &attacker),
         0,
         "no contribution row"
     );

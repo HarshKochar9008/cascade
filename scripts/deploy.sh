@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build, deploy BuzzSplit to Stellar testnet, and print the ids the frontend needs.
+# Build, deploy the Cascade pool contract to Stellar testnet, and print the ids the frontend needs.
 #
 # Prereqs: rustc + wasm32 target + stellar CLI (see README), and a funded
 # testnet identity. Create one once with:
@@ -8,7 +8,7 @@ set -euo pipefail
 
 NETWORK="${NETWORK:-testnet}"
 SOURCE="${SOURCE:-deployer}"
-WASM="target/wasm32v1-none/release/buzzsplit_pool.wasm"
+WASM="target/wasm32v1-none/release/cascade_pool.wasm"
 
 echo "==> Building optimized Wasm"
 stellar contract build
@@ -26,7 +26,7 @@ TOKEN_ID=$(stellar contract id asset --asset native --network "$NETWORK")
 
 echo ""
 echo "============================================================"
-echo " BuzzSplit deployed."
+echo " Cascade pool contract deployed."
 echo "   CONTRACT_ID = $CONTRACT_ID"
 echo "   TOKEN_ID    = $TOKEN_ID  (native XLM)"
 echo "============================================================"

@@ -170,7 +170,7 @@ function StreamForm({ me, balance, kind: initialKind, busy, submit }) {
           <Field label="Locked for first (days)" type="number" min="0" step="any" value={form.cliffDays} onChange={set("cliffDays")} required
                  bad={cliffTooLong} hint={cliffTooLong ? "Longer than the stream" : ""} />
         </div>
-        <button className="btn lime big" disabled={busy}>{busy ? "Starting…" : "Start stream"}</button>
+        <button type="submit" className="btn lime big" disabled={busy}>{busy ? "Starting…" : "Start stream"}</button>
       </form>
       <Preview title={form.title.trim() || KINDS[kind].label} rows={[
         ["You lock now", amount === null ? "–" : xlm(amount)],
@@ -208,7 +208,7 @@ function PoolForm({ me, busy, submit }) {
           <Field label="Target (XLM)" type="number" min="0.0000001" step="any" value={form.target} onChange={set("target")} required />
           <Field label="Open for (hours)" type="number" min="1" step="any" value={form.hours} onChange={set("hours")} required />
         </div>
-        <button className="btn lime big" disabled={busy}>{busy ? "Starting…" : "Start pool"}</button>
+        <button type="submit" className="btn lime big" disabled={busy}>{busy ? "Starting…" : "Start pool"}</button>
       </form>
       <Preview title={form.title.trim() || "Your pool"} rows={[
         ["Target", target === null ? "–" : xlm(target)],

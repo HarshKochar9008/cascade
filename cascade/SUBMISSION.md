@@ -37,9 +37,9 @@ authorization, double-spend, fair-cancellation, cross-stream isolation,
 reentrancy); clippy and fmt are clean.
 
 ## Links
-- Live demo: https://harshkochar9008.github.io/buzzsplit/ (Stellar testnet · Freighter)
-- Explore without a wallet: https://harshkochar9008.github.io/buzzsplit/?demo=1
-- Source code: https://github.com/HarshKochar9008/buzzsplit
+- Live demo: https://harshkochar9008.github.io/cascade/ (Stellar testnet · Freighter)
+- Explore without a wallet: https://harshkochar9008.github.io/cascade/?demo=1
+- Source code: https://github.com/HarshKochar9008/cascade
 - Demo video: ⬜ (add after recording)
 - Contract (testnet): CBSCHDRKBSK4XIXQMECT3PK4EOXQ4KXTUNS3VUHOPNHF5ACJ5T77TJZL
 - Explorer: https://stellar.expert/explorer/testnet/contract/CBSCHDRKBSK4XIXQMECT3PK4EOXQ4KXTUNS3VUHOPNHF5ACJ5T77TJZL

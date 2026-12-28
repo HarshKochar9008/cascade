@@ -44,7 +44,7 @@ export function PoolCard({ p, me, busy, onContribute, onSettle, onRefund, onOpen
             <input aria-label="Amount in XLM" type="number" min="0.0000001" step="any" required
                    max={fromStroops(left)}
                    value={amount} onChange={(e) => setAmount(e.target.value)} />
-            <button className="btn lime" disabled={busy}>Chip in</button>
+            <button type="submit" className="btn lime" disabled={busy}>Chip in</button>
           </form>
         )}
         {status === "funded" && <button className="btn lime" disabled={busy} onClick={() => onSettle(p)}>Pay out</button>}

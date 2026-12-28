@@ -1,4 +1,4 @@
-// Soroban client plumbing shared by the BuzzSplit and Cascade frontends.
+// Soroban client plumbing shared by both frontends.
 // Reads use simulation; writes are signed with Freighter and submitted via RPC.
 import {
   rpc,
@@ -204,7 +204,9 @@ export function contractClient(contractId, errors) {
       throw new Error("The network is slow and this payment may still go through. Check Activity before trying again.");
     }
     if (result.status !== "SUCCESS") {
-      throw new Error("The transaction failed on the network, so no money moved.");
+      // Usually a clash: the transaction is tied to the state it was built on, such
+      // as the next free pool number, and someone else changed that first.
+      throw new Error("That didn't go through, and no money moved. Someone else probably acted at the same moment. Try again.");
     }
     report("done", sent.hash);
     return {

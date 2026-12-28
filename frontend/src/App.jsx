@@ -37,7 +37,7 @@ const ArrowIcon = (p) => <Ico {...p} d={<><path d="M5 12h14" /><path d="m12 5 7 
 const UndoIcon = (p) => <Ico {...p} d={<><path d="M9 14 4 9l5-5" /><path d="M4 9h11a6 6 0 0 1 0 12h-3" /></>} />;
 
 function Logo({ size = 27 }) {
-  return <span className="logo-bee" style={{ fontSize: size }} role="img" aria-label="BuzzSplit">🐝</span>;
+  return <span className="logo-bee" style={{ fontSize: size }} role="img" aria-label="Cascade">🌊</span>;
 }
 
 /* ───────────────────────── landing hero ───────────────────────── */
@@ -101,7 +101,7 @@ function HeroScene() {
       <div className="hero-mound" />
       <div className="hero-bee" ref={beeRef}>
         <span className="hero-bee-face">
-          <span className="hero-bee-emoji" role="img" aria-label="BuzzSplit bee">🐝</span>
+          <span className="hero-bee-emoji" role="img" aria-label="Cascade wave">🌊</span>
         </span>
       </div>
     </div>
@@ -114,7 +114,7 @@ function Hero({ address, onConnect, onEnter }) {
       <header className="hero-nav">
         <div className="brand">
           <Logo size={24} />
-          <span className="brand-word">Buzz<b>Split</b></span>
+          <span className="brand-word">Cas<b>cade</b></span>
         </div>
         {address ? (
           <span className="ghost-chip"><span className="status-dot" />{short(address)}</span>
@@ -251,7 +251,7 @@ export default function App() {
         <HowItWorks />
         <footer className="landing-footer">
           Stellar testnet · open source ·{" "}
-          <a href="https://github.com/HarshKochar9008/buzzsplit" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/HarshKochar9008/cascade" target="_blank" rel="noreferrer">GitHub</a>
         </footer>
       </>
     );
@@ -262,7 +262,7 @@ export default function App() {
       <header className="header">
         <button className="brand brand-btn" onClick={() => setEntered(false)} title="Back to home">
           <Logo />
-          <span className="brand-word">Buzz<b>Split</b></span>
+          <span className="brand-word">Cas<b>cade</b></span>
         </button>
         <div className="header-spacer" />
         {address ? (
@@ -405,9 +405,13 @@ function PoolView({ address, poolId, setActivePool, setError }) {
     }
   };
 
-  const copyLink = () => {
+  const copyLink = async () => {
     const url = `${window.location.origin}${window.location.pathname}?pool=${poolId}`;
-    navigator.clipboard?.writeText(url);
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      setError(`Your browser blocked copying. The link is ${url}`);
+    }
   };
 
   if (poolId === null) {

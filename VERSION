@@ -1,10 +1,10 @@
 2.0.0 — Cascade
 Programmable money streams on Stellar (Soroban): payroll, subscriptions,
 vesting and grants that flow by the second.
-Live: https://harshkochar9008.github.io/buzzsplit/
+Live: https://harshkochar9008.github.io/cascade/
 Contract (testnet): CBSCHDRKBSK4XIXQMECT3PK4EOXQ4KXTUNS3VUHOPNHF5ACJ5T77TJZL
 
 ---
-1.0.0 — BuzzSplit  (tag: v1)
+1.0.0 — Cascade pools  (tag: v1)
 Group payment pools that settle on Stellar.
 Contract (testnet): CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE
