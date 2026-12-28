@@ -124,7 +124,7 @@ export default function Landing({ go, address, onConnect, onDemo }) {
       <section className="trust" id="trust">
         <div>
           <h2>The contract holds the money. <b>We can’t touch it.</b></h2>
-          <p>The rules are enforced on-chain and the code is public. Cascade runs on Stellar testnet, so everything here uses free test XLM.</p>
+          <p>The rules are enforced on-chain and the code is public. Cascade runs on Stellar testnet, so everything here uses free test XLM and USDC.</p>
           <div className="actions">
             <button className="btn lime" onClick={onDemo}>Try it with sample data</button>
             <a className="btn line" href={REPO} target="_blank" rel="noreferrer">Read the code</a>

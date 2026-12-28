@@ -1,22 +1,26 @@
 // Sample data for exploring without a wallet.
 import { toStroops } from "../../shared/amounts.js";
+import { TOKEN_ID, USDC } from "./config.js";
 
 const ME = "GDEMO7CASCADESTREAMSONSTELLARTESTNETEXPLOREXYZ12GLC3";
 const ACME = "GBOSSPAYROLLACMECOTREASURYQWERTY2ABCD3EFGH5IJKLMNOP";
 const SAM = "GSAMROOMMATEWHOALWAYSPAYSONTIME4MNBVCXZASDFGHJKLQWER";
 const DAY = 86400;
+const DOLLARS = USDC?.contract ?? TOKEN_ID;
+// The salary and the cabin are in USDC, the rest in XLM.
+const tokenOf = (source, id) => (id === (source === "stream" ? 0 : 1) ? DOLLARS : TOKEN_ID);
 export const DEMO_ADDRESS = ME;
 
 export function demoAccount() {
   const now = Math.floor(Date.now() / 1000);
   const stream = (id, title, kind, sender, recipient, xlm, ago, days, taken = 0, cliff = 0) => ({
-    id, title, kind, sender, recipient, token: "", deposit: toStroops(xlm).toString(),
+    id, title, kind, sender, recipient, token: tokenOf("stream", id), deposit: toStroops(xlm).toString(),
     start_time: now - ago * DAY, cliff_time: now + (cliff - ago) * DAY,
     end_time: now + (days - ago) * DAY, withdrawn: toStroops(taken).toString(),
     canceled: false, canceled_at: 0,
   });
   const pool = (id, title, organizer, target, total, mine, days, settled = false) => ({
-    id, title, organizer, recipient: SAM, token: "", target: toStroops(target).toString(),
+    id, title, organizer, recipient: SAM, token: tokenOf("pool", id), target: toStroops(target).toString(),
     total: toStroops(total).toString(), mine: toStroops(mine).toString(),
     deadline: now + days * DAY, settled,
   });
@@ -38,7 +42,7 @@ export function demoAccount() {
 export function demoActivity() {
   const now = Math.floor(Date.now() / 1000);
   const event = (id, source, type, refId, title, actor, xlm, ago) => ({
-    id, source, type, refId, title, actor, amount: toStroops(xlm).toString(), at: now - ago, tx: null,
+    id, source, type, refId, title, actor, token: tokenOf(source, refId), amount: toStroops(xlm).toString(), at: now - ago, tx: null,
   });
   return [
     event("5", "pool", "contributed", 0, "Sam's birthday gift", ME, 40, 900),

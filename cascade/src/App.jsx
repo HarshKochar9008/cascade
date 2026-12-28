@@ -8,10 +8,11 @@ import Streams, { StreamCard } from "./Streams.jsx";
 import { friendlyError } from "../../shared/errors.js";
 import { Confirm, Status } from "./Status.jsx";
 import WalletMenu from "./WalletMenu.jsx";
-import { cancel, contribute, fundTestnetAccount, onTransaction, refund, settle, withdraw } from "./contract.js";
+import { unitOf } from "./config.js";
+import { addUsdc, cancel, contribute, fundTestnetAccount, onTransaction, refund, settle, withdraw } from "./contract.js";
 import { loadAccount, loadPool, loadStream } from "./data.js";
 import { DEMO_ADDRESS, demoAccount } from "./demo.js";
-import { xlm } from "./format.js";
+import { money } from "./format.js";
 import { nowSec, vestedStroops, withdrawableStroops } from "./math.js";
 import { ActivityIcon, PlusIcon, PoolIcon, StreamIcon, WalletIcon } from "./icons.jsx";
 import { burst, Logo, reducedMotion, Waves } from "./ui.jsx";
@@ -171,7 +172,7 @@ export default function App() {
   // Runs a wallet action, then reloads from the chain so the result shows at once.
   const act = async (action, done) => {
     setError("");
-    if (demo) { flash("This is sample data. Connect a wallet to move real test XLM."); return; }
+    if (demo) { flash("This is sample data. Connect a wallet to move real test money."); return; }
     if (!address) { await connect(); return; }
     // A disabled button only takes effect after a render; this stops a fast second click.
     if (acting.current) return;
@@ -204,10 +205,13 @@ export default function App() {
 
   const fund = () => act(() => fundTestnetAccount(address), "Test XLM added to your wallet");
 
+  const enableUsdc = () => act(() => addUsdc(address), "Your wallet can now hold USDC");
+
   const copy = async (text, done) => {
     try {
       await navigator.clipboard.writeText(text);
       flash(done);
+      return true;
     } catch {
       flash("Your browser blocked copying. Check its clipboard permission.");
     }
@@ -222,12 +226,12 @@ export default function App() {
       // Ledger time trails the clock by a few seconds, so ask for slightly less.
       const lagged = withdrawableStroops(s, nowSec() - 10);
       const amount = lagged > 0n ? lagged : withdrawableStroops(s, nowSec());
-      return act(() => withdraw({ caller: address, streamId: s.id, amountStroops: amount }), `Withdrew ${xlm(amount)}`);
+      return act(() => withdraw({ caller: address, streamId: s.id, amountStroops: amount }), `Withdrew ${money(amount, unitOf(s.token))}`);
     },
     onCancel: (s) => (demo ? act() : setCanceling(s)),
-    onContribute: (p, amount) => act(() => contribute({ caller: address, poolId: p.id, amountXlm: amount }), `Chipped in ${amount} XLM`),
+    onContribute: (p, amount) => act(() => contribute({ caller: address, poolId: p.id, amount }), `Chipped in ${amount} ${unitOf(p.token)}`),
     onSettle: (p) => act(() => settle({ caller: address, poolId: p.id }), "Pool paid out"),
-    onRefund: (p) => act(() => refund({ caller: address, poolId: p.id }), `Took back ${xlm(p.mine)}`),
+    onRefund: (p) => act(() => refund({ caller: address, poolId: p.id }), `Took back ${money(p.mine, unitOf(p.token))}`),
   };
 
   const open = (type) => (id) => go({ view: type, id });
@@ -307,7 +311,7 @@ export default function App() {
           ))}
         </nav>
         {demo ? <button className="btn line" onClick={() => go({ view: "home" })}>Leave demo</button>
-          : address ? <WalletMenu wallet={wallet} busy={busy} onFund={fund} onDisconnect={wallet.disconnect} onCopy={() => copy(address, "Address copied")} />
+          : address ? <WalletMenu wallet={wallet} busy={busy} onFund={fund} onUsdc={enableUsdc} onDisconnect={wallet.disconnect} onCopy={() => copy(address, "Address copied")} />
           : connectButton}
       </header>
       <main>
@@ -332,7 +336,7 @@ export default function App() {
         {canceling && (
           <Confirm title={`Cancel ${canceling.title || "this stream"}?`} action="Cancel stream" onClose={() => setCanceling(null)}
                    onConfirm={() => act(() => cancel({ caller: address, streamId: canceling.id }), "Stream canceled")}>
-            <p>The recipient keeps about <b>{xlm(earned)}</b> they’ve earned. About <b>{xlm(BigInt(canceling.deposit) - earned)}</b> comes back to you now. This can’t be undone.</p>
+            <p>The recipient keeps about <b>{money(earned, unitOf(canceling.token))}</b> they’ve earned. About <b>{money(BigInt(canceling.deposit) - earned, unitOf(canceling.token))}</b> comes back to you now. This can’t be undone.</p>
           </Confirm>
         )}
       </main>

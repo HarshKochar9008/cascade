@@ -55,3 +55,15 @@ export function poolProgress(p) {
   const target = BigInt(p.target);
   return target > 0n ? Math.min(100, Number((BigInt(p.total) * 1000n) / target) / 10) : 0;
 }
+
+// `rows` arrive newest first; equal amounts keep that order.
+export function arrangeActivity(rows, source, sort) {
+  const kept = rows.filter((e) => source === "all" || e.source === source);
+  if (sort === "oldest") return kept.reverse();
+  if (sort === "newest") return kept;
+  const sign = sort === "largest" ? -1 : 1;
+  return kept.sort((a, b) => {
+    const [x, y] = [BigInt(a.amount), BigInt(b.amount)];
+    return x === y ? 0 : x < y ? -sign : sign;
+  });
+}

@@ -5,8 +5,12 @@ import {
   TransactionBuilder,
   Contract,
   Address,
+  Asset,
+  Keypair,
+  Operation,
   nativeToScVal,
   scValToNative,
+  xdr,
   BASE_FEE,
 } from "@stellar/stellar-sdk";
 import {
@@ -17,7 +21,7 @@ import {
   signTransaction,
 } from "@stellar/freighter-api";
 import { errorText, friendlyError } from "./errors.js";
-import { RPC_URL, NETWORK_PASSPHRASE } from "./network.js";
+import { RPC_URL, NETWORK_PASSPHRASE, USDC } from "./network.js";
 
 export { toStroops, fromStroops, stroopsToNum } from "./amounts.js";
 
@@ -85,20 +89,33 @@ const report = (stage, hash = null) => listeners.forEach((fn) => fn({ stage, has
 
 // ---- balance ----
 const BASE_RESERVE = 5_000_000n; // 0.5 XLM
+const usdcAsset = USDC && new Asset("USDC", USDC.issuer);
 
-// { total, spendable } in stroops, or null when the account doesn't exist yet.
+// { total, spendable, usdc }, or null when the account doesn't exist yet. XLM is in
+// stroops; `usdc` is null when the wallet hasn't added USDC. Both come from one
+// request, so a network failure can't pass for a wallet without USDC.
 export async function getBalance(address) {
-  let entry;
+  let entries;
   try {
-    entry = await server.getAccountEntry(address);
+    const accountId = Keypair.fromPublicKey(address).xdrAccountId();
+    const keys = [xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId }))];
+    if (usdcAsset) {
+      keys.push(xdr.LedgerKey.trustline(new xdr.LedgerKeyTrustLine({ accountId, asset: usdcAsset.toTrustLineXdrObject() })));
+    }
+    ({ entries } = await server.getLedgerEntries(...keys));
   } catch (e) {
-    if (/account not found/i.test(errorText(e))) return null;
     throw friendlyError(e);
   }
-  const { balance, num_sub_entries: subEntries } = JSON.parse(JSON.stringify(entry));
-  const total = BigInt(balance);
-  const spendable = total - BASE_RESERVE * BigInt(2 + subEntries);
-  return { total, spendable: spendable > 0n ? spendable : 0n };
+  const find = (type) => {
+    const entry = entries.find(({ val }) => val.type === type);
+    return entry && JSON.parse(JSON.stringify(entry.val.value));
+  };
+  const account = find("account");
+  if (!account) return null;
+  const total = BigInt(account.balance);
+  const spendable = total - BASE_RESERVE * BigInt(2 + account.num_sub_entries);
+  const line = find("trustline");
+  return { total, spendable: spendable > 0n ? spendable : 0n, usdc: line ? BigInt(line.balance) : null };
 }
 
 // ---- testnet account activation (Friendbot) ----
@@ -133,6 +150,71 @@ export async function fundTestnetAccount(address) {
 const SIGNING_WINDOW = 180; // seconds, including the time to approve in Freighter
 const CONFIRM_TIMEOUT = 60_000;
 
+// Builds, signs and submits one operation, reporting progress along the way.
+async function submit(caller, operation, prepare) {
+  report("preparing");
+  await assertWallet(caller);
+  const account = await server.getAccount(caller);
+  const tx = new TransactionBuilder(account, {
+    fee: BASE_FEE,
+    networkPassphrase: NETWORK_PASSPHRASE,
+  })
+    .addOperation(operation)
+    .setTimeout(SIGNING_WINDOW)
+    .build();
+
+  const prepared = await prepare(tx);
+  report("signing");
+  const signed = await signTransaction(prepared.toXDR(), {
+    networkPassphrase: NETWORK_PASSPHRASE,
+    address: caller,
+  });
+  if (signed.error) throw signed.error;
+  if (signed.signerAddress && signed.signerAddress !== caller) {
+    throw new Error("Freighter signed with a different account, so nothing was sent. Select the account shown here and try again.");
+  }
+
+  const signedTx = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
+  const sent = await server.sendTransaction(signedTx);
+  if (sent.status === "TRY_AGAIN_LATER") {
+    throw new Error("The network is busy, so nothing was sent. Try again in a few seconds.");
+  }
+  if (sent.status === "ERROR") {
+    throw new Error(`The network rejected this transaction: ${JSON.stringify(sent.errorResult)}`);
+  }
+
+  report("confirming", sent.hash);
+  let result = await server.getTransaction(sent.hash);
+  const deadline = Date.now() + CONFIRM_TIMEOUT;
+  while (result.status === "NOT_FOUND" && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 1500));
+    result = await server.getTransaction(sent.hash);
+  }
+  if (result.status === "NOT_FOUND") {
+    throw new Error("The network is slow and this payment may still go through. Check Activity before trying again.");
+  }
+  if (result.status !== "SUCCESS") {
+    // Usually a clash: the transaction is tied to the state it was built on, such
+    // as the next free pool number, and someone else changed that first.
+    throw new Error("That didn't go through, and no money moved. Someone else probably acted at the same moment. Try again.");
+  }
+  report("done", sent.hash);
+  return {
+    hash: sent.hash,
+    returnValue: result.returnValue ? scValToNative(result.returnValue) : null,
+  };
+}
+
+// Stellar wallets have to opt in to a token before they can receive it.
+export async function addUsdc(caller) {
+  try {
+    await submit(caller, Operation.changeTrust({ asset: usdcAsset }), async (tx) => tx);
+  } catch (e) {
+    report("failed");
+    throw friendlyError(e);
+  }
+}
+
 // Read and write helpers bound to one contract. `errors` maps its error codes to text.
 export function contractClient(contractId, errors) {
   if (!contractId) {
@@ -160,64 +242,10 @@ export function contractClient(contractId, errors) {
   }
 
   // ---- write (sign + submit) ----
-  async function submit(caller, method, args) {
-    report("preparing");
-    await assertWallet(caller);
-    const account = await server.getAccount(caller);
-    const tx = new TransactionBuilder(account, {
-      fee: BASE_FEE,
-      networkPassphrase: NETWORK_PASSPHRASE,
-    })
-      .addOperation(contract.call(method, ...args))
-      .setTimeout(SIGNING_WINDOW)
-      .build();
-
-    // prepareTransaction simulates and attaches footprint + resource fees.
-    const prepared = await server.prepareTransaction(tx);
-    report("signing");
-    const signed = await signTransaction(prepared.toXDR(), {
-      networkPassphrase: NETWORK_PASSPHRASE,
-      address: caller,
-    });
-    if (signed.error) throw signed.error;
-    if (signed.signerAddress && signed.signerAddress !== caller) {
-      throw new Error("Freighter signed with a different account, so nothing was sent. Select the account shown here and try again.");
-    }
-
-    const signedTx = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
-    const sent = await server.sendTransaction(signedTx);
-    if (sent.status === "TRY_AGAIN_LATER") {
-      throw new Error("The network is busy, so nothing was sent. Try again in a few seconds.");
-    }
-    if (sent.status === "ERROR") {
-      throw new Error(`The network rejected this transaction: ${JSON.stringify(sent.errorResult)}`);
-    }
-
-    report("confirming", sent.hash);
-    let result = await server.getTransaction(sent.hash);
-    const deadline = Date.now() + CONFIRM_TIMEOUT;
-    while (result.status === "NOT_FOUND" && Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 1500));
-      result = await server.getTransaction(sent.hash);
-    }
-    if (result.status === "NOT_FOUND") {
-      throw new Error("The network is slow and this payment may still go through. Check Activity before trying again.");
-    }
-    if (result.status !== "SUCCESS") {
-      // Usually a clash: the transaction is tied to the state it was built on, such
-      // as the next free pool number, and someone else changed that first.
-      throw new Error("That didn't go through, and no money moved. Someone else probably acted at the same moment. Try again.");
-    }
-    report("done", sent.hash);
-    return {
-      hash: sent.hash,
-      returnValue: result.returnValue ? scValToNative(result.returnValue) : null,
-    };
-  }
-
   async function writeCall(caller, method, ...args) {
     try {
-      return await submit(caller, method, args);
+      // prepareTransaction simulates and attaches footprint + resource fees.
+      return await submit(caller, contract.call(method, ...args), (tx) => server.prepareTransaction(tx));
     } catch (e) {
       report("failed");
       throw friendlyError(e, errors);

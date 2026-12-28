@@ -5,6 +5,7 @@ import { createPoolClient } from "../../shared/pools.js";
 import { POOL_CONTRACT_ID, STREAM_CONTRACT_ID } from "./config.js";
 
 export {
+  addUsdc,
   connectWallet,
   fundTestnetAccount,
   getBalance,
@@ -19,7 +20,7 @@ export async function createStream({
   sender,
   recipient,
   token,
-  depositXlm,
+  amount,
   startUnix,
   cliffUnix,
   endUnix,
@@ -32,7 +33,7 @@ export async function createStream({
     addr(sender),
     addr(recipient),
     addr(token),
-    i128(toStroops(depositXlm)),
+    i128(toStroops(amount)),
     u64(startUnix),
     u64(cliffUnix),
     u64(endUnix),

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { fromStroops, toStroops } from "../../shared/amounts.js";
 import { duration, xlm } from "../src/format.js";
 import {
+  arrangeActivity,
   poolProgress, poolStatus, streamStatus, vestedStroops, vestedXlm, withdrawableStroops,
 } from "../src/math.js";
 
@@ -48,4 +49,20 @@ test("amounts convert exactly", () => {
   assert.equal(xlm(toStroops("1234567.5")), "1,234,567.5 XLM");
   assert.equal(duration(86400), "1 day");
   assert.equal(duration(-5), "0 seconds");
+});
+
+test("activity can be filtered and sorted without changing the original", () => {
+  // Newest first, as loaded. 9 and 10 would swap if amounts were compared as text.
+  const rows = [
+    { id: "d", source: "pool", amount: "10" }, { id: "c", source: "stream", amount: "9" },
+    { id: "b", source: "pool", amount: "10" }, { id: "a", source: "stream", amount: "90071992547409930" },
+  ];
+  const ids = (...args) => arrangeActivity(rows, ...args).map((e) => e.id).join("");
+  assert.equal(ids("all", "newest"), "dcba");
+  assert.equal(ids("all", "oldest"), "abcd");
+  assert.equal(ids("all", "largest"), "adbc");
+  assert.equal(ids("all", "smallest"), "cdba");
+  assert.equal(ids("stream", "oldest"), "ac");
+  assert.equal(ids("pool", "newest"), "db");
+  assert.equal(rows.map((e) => e.id).join(""), "dcba");
 });

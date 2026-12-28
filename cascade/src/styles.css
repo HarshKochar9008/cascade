@@ -282,6 +282,7 @@ button:hover > .icon .lid { transform: translateY(-2.5px); }
 .live small { font-size: .45em; font-weight: 600; }
 
 .total { background: var(--violet); padding: 26px 30px 44px; border-radius: 26px; display: grid; gap: 2px; position: relative; overflow: clip; isolation: isolate; }
+.total + .total { margin-top: 14px; }
 .total-waves { position: absolute; z-index: -1; left: 0; bottom: 0; width: 200%; height: 56px; fill: #5a0fc2; animation: glide 9s linear infinite; }
 @keyframes glide { to { transform: translateX(-50%); } }
 .total .live { font-size: clamp(32px, 6vw, 68px); line-height: 1.15; letter-spacing: -.02em; }
@@ -394,6 +395,11 @@ input::placeholder { color: #8d8d8d; }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
 .text { justify-self: start; color: var(--lime); font-weight: 600; font-size: 14px; margin-top: -8px; min-height: 28px; }
 
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.filters .pool { --accent: var(--lime); }
+.filters select { font: 600 14px "Montserrat Variable", sans-serif; color: #fff; min-height: 42px; padding: 0 12px; border-radius: 99px; border: 2px solid var(--line); background: var(--black); cursor: pointer; transition: border-color .2s; }
+.filters select:hover { border-color: #fff; }
+.shown { margin-top: 18px; color: var(--muted); font-size: 14px; }
 .activity { list-style: none; margin-top: 10px; }
 .empty.gap { padding-top: 30px; }
 .activity li { display: flex; align-items: center; gap: 18px; padding: 16px 0; border-bottom: 1px solid var(--line); }
@@ -407,6 +413,27 @@ input::placeholder { color: #8d8d8d; }
 .activity li a { display: block; color: var(--lime); }
 
 /* Between pages only the content moves; the header and background stay still. */
+/* Small responses to a hover or a press. */
+.card, .dot, .wallet-btn, .menu > button, .menu > a, .btn .icon, .nav nav .icon, .activity li a { transition: transform .22s cubic-bezier(.3, 1.6, .5, 1), background .2s, border-color .2s; }
+.kinds button { transition: transform .15s, background .2s, border-color .2s; }
+.nav nav button { transition: transform .15s, background .2s; }
+:is(.kinds button, .nav nav button, .menu > button, .menu > a, .wallet-btn):active { transform: scale(.95); }
+.copied .icon { color: var(--lime); }
+.grid > .card { animation: arrive .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+.grid > .card:nth-child(2) { animation-delay: .06s; }
+.grid > .card:nth-child(3) { animation-delay: .12s; }
+.grid > .card:nth-child(n + 4) { animation-delay: .18s; }
+.app .notice.error { animation: nudge .35s ease-out; }
+@keyframes nudge { 25% { transform: translateX(-6px); } 60% { transform: translateX(4px); } }
+@media (hover: hover) {
+  .card:hover { transform: translateY(-4px); }
+  .kinds button:hover { border-color: #fff; }
+  .nav nav button:hover .icon { transform: translateY(-2px) rotate(-6deg); }
+  .title .btn:hover .icon { transform: rotate(90deg); }
+  .card .btn.lime:hover:enabled .icon { transform: translateY(3px); }
+  .activity li:hover .dot { transform: scale(1.1) rotate(-8deg); }
+  .activity li a:hover { transform: translateX(-4px); }
+}
 /* Named only while moving: a named header would stop the wallet menu blurring the page. */
 .moving .app main { view-transition-name: page; }
 .moving .app .nav { view-transition-name: header; }
@@ -450,6 +477,8 @@ input::placeholder { color: #8d8d8d; }
   .nav nav a, .nav nav button { padding: 7px 11px; }
   .nav .btn, .wallet-btn { min-height: 42px; padding: 0 18px; }
   .wallet-btn { padding-left: 7px; }
+  /* The menu hangs from the header instead, so it stays on screen when the button wraps to the left. */
+  .wallet { position: static; }
 }
 /* Keep the footer links clear of the corner badge. */
 @media (min-width: 861px) { .foot { padding-right: max(var(--gutter), 152px); } }

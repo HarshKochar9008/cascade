@@ -1,9 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { StrKey } from "@stellar/stellar-sdk";
 import { fromStroops, toStroops } from "../../shared/amounts.js";
-import { KINDS, TOKEN_ID } from "./config.js";
+import { KINDS, TOKEN_ID, unitOf, USDC } from "./config.js";
 import { createPool, createStream, getBalance } from "./contract.js";
-import { short, xlm } from "./format.js";
+import { money, short } from "./format.js";
 import { PoolIcon, StreamIcon } from "./icons.jsx";
 import { Avatar } from "./ui.jsx";
 
@@ -42,23 +42,35 @@ const Field = ({ label, hint, bad, action, ...input }) => (
   </div>
 );
 
-function Recipient({ label, value, onChange, me, allowMe }) {
-  const [inactive, setInactive] = useState(false);
+function Currency({ token, onPick }) {
+  if (!USDC) return null;
+  return (
+    <div className="kinds" role="group" aria-label="Currency">
+      {[TOKEN_ID, USDC.contract].map((t) => (
+        <button type="button" key={t} aria-pressed={t === token} onClick={() => onPick(t)}>{unitOf(t)}</button>
+      ))}
+    </div>
+  );
+}
+
+function Recipient({ label, value, onChange, me, allowMe, token }) {
+  const [found, setFound] = useState(undefined); // their balance; null: no account yet
   const address = value.trim();
   const valid = isAddress(address);
   useEffect(() => {
-    setInactive(false);
+    setFound(undefined);
     if (!valid) return undefined;
     let current = true;
     getBalance(address)
-      .then((b) => current && setInactive(b === null))
+      .then((b) => current && setFound(b))
       .catch((e) => console.warn("Couldn't check the recipient:", e.message));
     return () => { current = false; };
   }, [address, valid]);
   const self = valid && address === me && !allowMe;
   const hint = address && !valid ? "Not a full Stellar address yet. It starts with G and has 56 characters."
     : self ? "That's your own wallet. Enter someone else's address."
-    : inactive ? "This wallet isn't active on testnet yet. It needs some test XLM before it can be paid."
+    : found === null ? "This wallet isn't active on testnet yet. It needs some test XLM before it can be paid."
+    : found?.usdc === null && token === USDC?.contract ? `${address === me ? "Your" : "This"} wallet hasn't added USDC yet. It has to do that, from the wallet menu here, before it can be paid.`
     : "";
   return (
     <Field label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder="G…" required
@@ -122,6 +134,8 @@ function KindTabs({ kind, onPick }) {
 
 function StreamForm({ me, balance, kind: initialKind, busy, submit }) {
   const [kind, setKind] = useState(initialKind);
+  const [token, setToken] = useState(TOKEN_ID);
+  const unit = unitOf(token);
   const [form, setForm] = useState({
     title: "", recipient: "", amount: "100",
     days: String(KINDS[initialKind].days), cliffDays: String(KINDS[initialKind].cliffDays),
@@ -136,7 +150,9 @@ function StreamForm({ me, balance, kind: initialKind, busy, submit }) {
   const days = Number(form.days);
   const cliff = Number(form.cliffDays);
   const perDay = Number(form.amount) / days;
-  const available = balance ? (balance.spendable > FEE_ROOM ? balance.spendable - FEE_ROOM : 0n) : null;
+  const available = !balance ? null
+    : token === USDC?.contract ? balance.usdc ?? 0n
+    : balance.spendable > FEE_ROOM ? balance.spendable - FEE_ROOM : 0n;
   const tooMuch = available !== null && amount !== null && amount > available;
   const cliffTooLong = cliff > days;
   const start = nowInt();
@@ -146,10 +162,10 @@ function StreamForm({ me, balance, kind: initialKind, busy, submit }) {
     const deposit = checkAmount(form.amount);
     if (recipient === me) throw new Error("You can't stream to your own wallet. Enter someone else's address.");
     if (cliffTooLong) throw new Error("The locked period can't be longer than the stream.");
-    if (available !== null && deposit > available) throw new Error(`You can stream up to ${xlm(available)} from this wallet.`);
+    if (available !== null && deposit > available) throw new Error(`You can stream up to ${money(available, unit)} from this wallet.`);
     const startUnix = nowInt();
     return createStream({
-      sender: me, recipient, token: TOKEN_ID, depositXlm: form.amount, kind,
+      sender: me, recipient, token, amount: form.amount, kind,
       title: form.title.trim() || KINDS[kind].label, startUnix,
       cliffUnix: startUnix + Math.floor(cliff * DAY),
       endUnix: startUnix + Math.floor(days * DAY),
@@ -161,9 +177,10 @@ function StreamForm({ me, balance, kind: initialKind, busy, submit }) {
       <form onSubmit={onSubmit}>
         <KindTabs kind={kind} onPick={pick} />
         <Field label="Name" value={form.title} onChange={set("title")} placeholder={KINDS[kind].label} maxLength={64} />
-        <Recipient label="Recipient’s Stellar address" value={form.recipient} onChange={(v) => put("recipient", v)} me={me} />
-        <Field label="Total (XLM)" type="number" min="0.0000001" step="any" value={form.amount} onChange={set("amount")} required bad={tooMuch}
-               hint={available === null ? "" : `${tooMuch ? "More than you have. " : ""}${xlm(available)} available`}
+        <Recipient label="Recipient’s Stellar address" value={form.recipient} onChange={(v) => put("recipient", v)} me={me} token={token} />
+        <Currency token={token} onPick={setToken} />
+        <Field label={`Total (${unit})`} type="number" min="0.0000001" step="any" value={form.amount} onChange={set("amount")} required bad={tooMuch}
+               hint={available === null ? "" : `${tooMuch ? "More than you have. " : ""}${money(available, unit)} available`}
                action={available > 0n && <button type="button" className="text" onClick={() => put("amount", fromStroops(available))}>Use all</button>} />
         <div className="row roll" key={kind}>
           <Field label="Runs for (days)" type="number" min="0.01" step="any" value={form.days} onChange={set("days")} required />
@@ -173,9 +190,9 @@ function StreamForm({ me, balance, kind: initialKind, busy, submit }) {
         <button type="submit" className="btn lime big" disabled={busy}>{busy ? "Starting…" : "Start stream"}</button>
       </form>
       <Preview title={form.title.trim() || KINDS[kind].label} rows={[
-        ["You lock now", amount === null ? "–" : xlm(amount)],
+        ["You lock now", amount === null ? "–" : money(amount, unit)],
         ["To", isAddress(form.recipient) ? <Person address={form.recipient.trim()} /> : "–"],
-        ["They earn", Number.isFinite(perDay) && perDay > 0 ? `${perDay.toLocaleString("en-US", { maximumFractionDigits: 4 })} XLM a day` : "–"],
+        ["They earn", Number.isFinite(perDay) && perDay > 0 ? `${perDay.toLocaleString("en-US", { maximumFractionDigits: 4 })} ${unit} a day` : "–"],
         cliff > 0 && !cliffTooLong && ["First withdrawal", when(start + cliff * DAY)],
         ["Finishes", days > 0 && days < 1e6 ? when(start + days * DAY) : "–"],
       ]}>
@@ -187,31 +204,39 @@ function StreamForm({ me, balance, kind: initialKind, busy, submit }) {
 }
 
 function PoolForm({ me, busy, submit }) {
+  const [token, setToken] = useState(TOKEN_ID);
+  const unit = unitOf(token);
   const [form, setForm] = useState({ title: "", recipient: "", target: "10", hours: "48" });
   const put = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const set = (key) => (e) => put(key, e.target.value);
   const target = parseAmount(form.target);
   const hours = Number(form.hours);
-  const onSubmit = submit("pool", () => {
+  const onSubmit = submit("pool", async () => {
     checkAmount(form.target);
+    const recipient = checkRecipient(form.recipient);
+    // A full pool can only be emptied by paying it out, so the money would be stuck.
+    if (token === USDC?.contract && (await getBalance(recipient))?.usdc == null) {
+      throw new Error("The person getting paid hasn't added USDC to their wallet yet. Ask them to add it from the wallet menu here, then start the pool.");
+    }
     return createPool({
-      organizer: me, recipient: checkRecipient(form.recipient), token: TOKEN_ID,
-      title: form.title.trim(), targetXlm: form.target, deadlineUnix: Math.floor(nowInt() + hours * 3600),
+      organizer: me, recipient, token,
+      title: form.title.trim(), target: form.target, deadlineUnix: Math.floor(nowInt() + hours * 3600),
     });
   });
   return (
     <>
       <form onSubmit={onSubmit}>
         <Field label="What’s it for?" value={form.title} onChange={set("title")} placeholder="Sam’s birthday gift" required pattern=".*\S.*" title="Give the pool a name" maxLength={64} />
-        <Recipient label="Who gets paid? (Stellar address)" value={form.recipient} onChange={(v) => put("recipient", v)} me={me} allowMe />
+        <Recipient label="Who gets paid? (Stellar address)" value={form.recipient} onChange={(v) => put("recipient", v)} me={me} allowMe token={token} />
+        <Currency token={token} onPick={setToken} />
         <div className="row">
-          <Field label="Target (XLM)" type="number" min="0.0000001" step="any" value={form.target} onChange={set("target")} required />
+          <Field label={`Target (${unit})`} type="number" min="0.0000001" step="any" value={form.target} onChange={set("target")} required />
           <Field label="Open for (hours)" type="number" min="1" step="any" value={form.hours} onChange={set("hours")} required />
         </div>
         <button type="submit" className="btn lime big" disabled={busy}>{busy ? "Starting…" : "Start pool"}</button>
       </form>
       <Preview title={form.title.trim() || "Your pool"} rows={[
-        ["Target", target === null ? "–" : xlm(target)],
+        ["Target", target === null ? "–" : money(target, unit)],
         ["Pays", isAddress(form.recipient) ? <Person address={form.recipient.trim()} you={form.recipient.trim() === me} /> : "–"],
         ["Closes", hours > 0 && hours < 1e7 ? when(nowInt() + hours * 3600) : "–"],
         ["You pay now", "Only a small network fee"],

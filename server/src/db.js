@@ -64,7 +64,8 @@ export function openDb(path) {
       WHERE p.organizer = ?1 OR p.recipient = ?1 OR c.address IS NOT NULL ORDER BY p.id DESC`),
     contributionKeys: db.prepare("SELECT pool_id AS poolId, address FROM contributions"),
     activity: db.prepare(`SELECT e.id, e.source, e.type, e.ref_id AS refId, e.actor, e.amount,
-      e.ledger, e.at, e.tx, COALESCE(s.title, p.title) AS title FROM events e
+      e.ledger, e.at, e.tx, COALESCE(s.title, p.title) AS title,
+      COALESCE(s.token, p.token) AS token FROM events e
       LEFT JOIN streams s ON e.source = 'stream' AND s.id = e.ref_id
       LEFT JOIN pools p ON e.source = 'pool' AND p.id = e.ref_id
       WHERE ?2 IS NULL OR e.actor = ?2 OR ?2 IN (s.sender, s.recipient, p.organizer, p.recipient)

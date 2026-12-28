@@ -8,6 +8,11 @@ export const STREAM_CONTRACT_ID = network.CONTRACT_ID || known.streamContract ||
 export const POOL_CONTRACT_ID =
   import.meta.env.VITE_POOL_CONTRACT_ID || known.poolContract || "";
 export const TOKEN_ID = network.TOKEN_ID || known.token || "";
+export const { USDC } = network;
+
+// Anyone can make a token and call it money, so only these two are named.
+const UNITS = { [TOKEN_ID]: "XLM", ...(USDC && { [USDC.contract]: "USDC" }) };
+export const unitOf = (token) => UNITS[token] ?? "of an unknown token";
 
 // Origin of the indexer API ("" = same origin). Unset in a production build,
 // the app reads everything from the chain instead.

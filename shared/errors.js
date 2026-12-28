@@ -23,8 +23,9 @@ export const STREAM_ERRORS = {
 
 const KNOWN = [
   // Token errors reuse the contracts' numbers, so match their text first.
+  [/trustline (entry )?(is )?missing|Error\(Contract, #13\)/i, "That wallet hasn't added USDC yet, so it can't send or receive it. Its owner can add it from the wallet menu here."],
   [/account entry is missing|account missing/i, "The receiving wallet isn't active on testnet yet. It needs some test XLM first."],
-  [/balance is not sufficient|not sufficient to spend|Error\(Contract, #10\)|txInsufficientBalance|tx_insufficient_balance/i, "This wallet doesn't have enough XLM. Some has to stay in it as Stellar's minimum balance."],
+  [/balance is not sufficient|not sufficient to spend|Error\(Contract, #10\)|txInsufficientBalance|tx_insufficient_balance/i, "This wallet doesn't have enough XLM or USDC for that. Some XLM always has to stay in it as Stellar's minimum balance."],
   [/account not found/i, "This wallet has no test XLM yet. Get some from the wallet menu first."],
   [/user (rejected|declined)|declined access/i, "You declined the request in Freighter. Nothing was sent."],
   [/failed to fetch|network ?error|load failed|timeout of/i, "Couldn't reach the Stellar network. Check your connection and try again."],

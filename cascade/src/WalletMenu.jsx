@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { short, xlm } from "./format.js";
-import { CopyIcon, DropIcon, NetworkIcon, OutIcon, PowerIcon, SwapIcon } from "./icons.jsx";
+import { USDC } from "./config.js";
+import { money, short, xlm } from "./format.js";
+import { CopyIcon, DropIcon, NetworkIcon, OutIcon, PlusIcon, PowerIcon, SwapIcon } from "./icons.jsx";
 import { Avatar } from "./ui.jsx";
 
-const LOW = 50_000_000n; // 5 XLM
+const LOW = 50_000_000n; // 5 XLM or USDC
 
-export default function WalletMenu({ wallet, busy, onCopy, onFund, onDisconnect }) {
+export default function WalletMenu({ wallet, busy, onCopy, onFund, onUsdc, onDisconnect }) {
   const [open, setOpen] = useState(false);
   const [tip, setTip] = useState(null); // null, "network" or "account"
   const root = useRef(null);
@@ -42,6 +43,7 @@ export default function WalletMenu({ wallet, busy, onCopy, onFund, onDisconnect 
           <div className="menu-head">
             <strong>{balance === undefined ? "Checking balance…" : balance === null ? "0 XLM" : xlm(balance.total)}</strong>
             <p>{balance ? `${xlm(balance.spendable)} available to use` : balance === null ? "Not active on testnet yet" : ""}</p>
+            {balance && balance.usdc !== null && <strong>{money(balance.usdc, "USDC")}</strong>}
             <p className={rightNetwork ? "" : "bad-text"}>{rightNetwork ? "Stellar testnet" : "Freighter is on the wrong network"}</p>
           </div>
           {!rightNetwork && <button aria-expanded={tip === "network"} onClick={toggle("network")}><NetworkIcon />Switch to Testnet</button>}
@@ -50,6 +52,10 @@ export default function WalletMenu({ wallet, busy, onCopy, onFund, onDisconnect 
           <a href={`https://stellar.expert/explorer/testnet/account/${address}`} target="_blank" rel="noreferrer" onClick={() => setOpen(false)}><OutIcon />View on explorer</a>
           {(balance === null || (balance && balance.spendable < LOW)) && (
             <button disabled={busy} onClick={run(onFund)}><DropIcon />Get free test XLM</button>
+          )}
+          {USDC && balance && balance.usdc === null && <button disabled={busy} onClick={run(onUsdc)}><PlusIcon />Add USDC to this wallet</button>}
+          {balance && balance.usdc !== null && balance.usdc < LOW && (
+            <a href="https://faucet.circle.com/" target="_blank" rel="noreferrer" onClick={onCopy}><DropIcon />Get free test USDC</a>
           )}
           <button aria-expanded={tip === "account"} onClick={toggle("account")}><SwapIcon />Switch account</button>
           {tip === "account" && <p className="menu-tip">Open Freighter and pick another account. This page follows within a few seconds. If it disconnects, the new account needs your approval: press Connect wallet.</p>}

@@ -55,6 +55,7 @@ test("snapshots state, then pages past empty event pages", async () => {
   assert.deepEqual(chain.calls, [{ startLedger: 110 }, { cursor: cursorAt(140) }]);
   assert.equal(db.account(B).pools[0].mine, "4");
   assert.equal(db.activity(10)[0].title, "Gift");
+  assert.equal(db.activity(10)[0].token, "T");
   assert.equal(indexer.status().ledger, 200);
 });
 

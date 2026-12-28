@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CheckIcon, CopyIcon } from "./icons.jsx";
 import logo from "./logo.svg";
 import { nowSec } from "./math.js";
 
@@ -46,15 +47,49 @@ export function useOnScreen(threshold = 0.4) {
   return [ref, visible];
 }
 
+// Rows of the returned list glide to their new places whenever `order` changes, and new ones fade in.
+export function useGlide(order) {
+  const list = useRef(null);
+  const places = useRef(null);
+  useLayoutEffect(() => {
+    const before = places.current;
+    const rows = [...(list.current?.children ?? [])];
+    places.current = new Map(rows.map((el) => [el.dataset.id, el.offsetTop]));
+    if (!before || reducedMotion()) return;
+    for (const el of rows) {
+      const from = before.get(el.dataset.id);
+      // Long trips are shortened so rows don't fly across the screen.
+      const dy = from === undefined ? -14 : Math.max(-120, Math.min(120, from - el.offsetTop));
+      if (dy) el.animate([{ transform: `translateY(${dy}px)`, opacity: from === undefined ? 0 : 1 }, {}], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
+  }, [order]);
+  return list;
+}
+
+// The icon turns into a check once the link is really on the clipboard.
+export function CopyLink({ onCopy }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return undefined;
+    const id = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(id);
+  }, [copied]);
+  return (
+    <button className={`btn line${copied ? " copied" : ""}`} onClick={async () => setCopied((await onCopy()) === true)}>
+      {copied ? <CheckIcon /> : <CopyIcon />}Copy link
+    </button>
+  );
+}
+
 export function splitAmount(n, dp) {
   const [int, frac] = (Number.isFinite(n) ? Math.max(0, n) : 0).toFixed(dp).split(".");
   return [Number(int).toLocaleString("en-US"), frac];
 }
 
-// `compute` maps a timestamp to XLM. Only this element re-renders on each tick.
-export function LiveAmount({ compute, dp = 6 }) {
+// `compute` maps a timestamp to an amount. Only this element re-renders on each tick.
+export function LiveAmount({ compute, unit, dp = 6 }) {
   const [int, frac] = splitAmount(compute(useTick()), dp);
-  return <span className="live">{int}<span className="frac">.{frac}</span> <small>XLM</small></span>;
+  return <span className="live">{int}<span className="frac">.{frac}</span> <small>{unit}</small></span>;
 }
 
 export const progress = (value, label) => ({

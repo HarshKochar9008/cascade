@@ -1,4 +1,4 @@
-// Client for the pool contract, used by both apps.
+// Client for the pool contract.
 import { POOL_ERRORS } from "./errors.js";
 import { addr, i128, u32, u64, str, toStroops, contractClient } from "./stellar.js";
 
@@ -10,7 +10,7 @@ export function createPoolClient(contractId) {
     recipient,
     token,
     title,
-    targetXlm,
+    target,
     deadlineUnix,
   }) {
     const { returnValue } = await writeCall(
@@ -20,19 +20,19 @@ export function createPoolClient(contractId) {
       addr(recipient),
       addr(token),
       str(title),
-      i128(toStroops(targetXlm)),
+      i128(toStroops(target)),
       u64(deadlineUnix),
     );
     return Number(returnValue); // pool id
   }
 
-  async function contribute({ caller, poolId, amountXlm }) {
+  async function contribute({ caller, poolId, amount }) {
     return writeCall(
       caller,
       "contribute",
       u32(poolId),
       addr(caller),
-      i128(toStroops(amountXlm)),
+      i128(toStroops(amount)),
     );
   }
 

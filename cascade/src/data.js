@@ -76,10 +76,13 @@ async function activityFromChain(account) {
   const [streams, pools] = await Promise.all([
     chain.read("stream", ids("stream")), chain.read("pool", ids("pool")),
   ]);
-  const titles = new Map([
-    ...streams.map((s) => [`stream${s.id}`, s.title]), ...pools.map((p) => [`pool${p.id}`, p.title]),
+  const payments = new Map([
+    ...streams.map((s) => [`stream${s.id}`, s]), ...pools.map((p) => [`pool${p.id}`, p]),
   ]);
-  return recent.map((e) => ({ ...e, title: titles.get(e.source + e.refId) ?? null }));
+  return recent.map((e) => {
+    const { title = null, token = null } = payments.get(e.source + e.refId) ?? {};
+    return { ...e, title, token };
+  });
 }
 
 // Everyone's activity, or only payments `account` is part of.

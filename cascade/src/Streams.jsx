@@ -1,10 +1,10 @@
 import React from "react";
 import { stroopsToNum } from "../../shared/amounts.js";
-import { KINDS } from "./config.js";
-import { duration, short, xlm } from "./format.js";
+import { KINDS, unitOf } from "./config.js";
+import { duration, money, short } from "./format.js";
 import { claimableXlm, ratePerDay, streamProgress, streamStatus, vestedXlm, withdrawableStroops } from "./math.js";
-import { CopyIcon, DownIcon, KIND_ICONS, StopIcon, StreamIcon } from "./icons.jsx";
-import { Lane, LiveAmount, useNow } from "./ui.jsx";
+import { DownIcon, KIND_ICONS, StopIcon, StreamIcon } from "./icons.jsx";
+import { CopyLink, Lane, LiveAmount, useNow } from "./ui.jsx";
 
 const STATUS = {
   streaming: (s, t) => `Streaming, ${duration(s.end_time - t)} left`,
@@ -20,6 +20,7 @@ export function StreamCard({ s, me, busy, onWithdraw, onCancel, onOpen, onShare 
   const incoming = s.recipient === me;
   const outgoing = s.sender === me;
   const title = s.title || `Stream #${s.id}`;
+  const unit = unitOf(s.token);
   const KindIcon = KIND_ICONS[s.kind] ?? StreamIcon;
   return (
     <article className={`card stream ${status}`}>
@@ -33,13 +34,13 @@ export function StreamCard({ s, me, busy, onWithdraw, onCancel, onOpen, onShare 
           : <>From {short(s.sender)} to {short(s.recipient)}</>}
       </p>
       <div className="amount">
-        <LiveAmount compute={(t) => (incoming ? claimableXlm(s, t) : vestedXlm(s, t))} />
-        <span>{incoming ? "ready to withdraw" : "earned so far"}, of {xlm(s.deposit)}</span>
+        <LiveAmount unit={unit} compute={(t) => (incoming ? claimableXlm(s, t) : vestedXlm(s, t))} />
+        <span>{incoming ? "ready to withdraw" : "earned so far"}, of {money(s.deposit, unit)}</span>
       </div>
       <Lane from={s.sender} to={s.recipient} value={streamProgress(s, now)} flowing={status === "streaming"} label={`${title} progress`} />
       <p className="facts">
         <span>{STATUS[status](s, now)}</span>
-        <span>{ratePerDay(s).toLocaleString("en-US", { maximumFractionDigits: 2 })} XLM a day</span>
+        <span>{ratePerDay(s).toLocaleString("en-US", { maximumFractionDigits: 2 })} {unit} a day</span>
       </p>
       <footer>
         {incoming && (
@@ -48,7 +49,7 @@ export function StreamCard({ s, me, busy, onWithdraw, onCancel, onOpen, onShare 
         {outgoing && !s.canceled && status !== "completed" && (
           <button className="btn line" disabled={busy} onClick={() => onCancel(s)}><StopIcon />Cancel stream</button>
         )}
-        <button className="btn line" onClick={() => onShare("stream", s.id)}><CopyIcon />Copy link</button>
+        <CopyLink onCopy={() => onShare("stream", s.id)} />
       </footer>
     </article>
   );
@@ -74,16 +75,18 @@ export default function Streams({ streams, me, onNew, ...actions }) {
     </section>
   );
   const sum = (rows, f) => (t) => rows.reduce((total, s) => total + f(s, t), 0);
+  // Different currencies can't be added together, so each gets its own total.
+  const byUnit = Object.entries(Object.groupBy(incoming, (s) => unitOf(s.token)));
   return (
     <>
-      {incoming.length > 0 && (
-        <div className="total">
+      {byUnit.map(([unit, rows]) => (
+        <div className="total" key={unit}>
           <svg className="total-waves" viewBox="0 0 160 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30c10 0 10-10 20-10s10 10 20 10 10-10 20-10 10 10 20 10 10-10 20-10 10 10 20 10 10-10 20-10 10 10 20 10V60H0z" /></svg>
           <span>Ready to withdraw</span>
-          <LiveAmount compute={sum(incoming, claimableXlm)} />
-          <span>of {incoming.reduce((a, s) => a + stroopsToNum(s.deposit), 0).toLocaleString("en-US")} XLM coming your way</span>
+          <LiveAmount unit={unit} compute={sum(rows, claimableXlm)} />
+          <span>of {rows.reduce((a, s) => a + stroopsToNum(s.deposit), 0).toLocaleString("en-US")} {unit} coming your way</span>
         </div>
-      )}
+      ))}
       {list("Coming in", incoming)}
       {list("Going out", outgoing)}
     </>
