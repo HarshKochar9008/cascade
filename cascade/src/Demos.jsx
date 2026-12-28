@@ -1,10 +1,38 @@
 // The two hands-on explainers on the landing page. Nothing here touches the chain.
 import React, { useEffect, useRef, useState } from "react";
 import { BackIcon, CheckIcon, StopIcon } from "./icons.jsx";
-import { Avatar, Jar, reducedMotion, useOnScreen } from "./ui.jsx";
+import { Avatar, progress, reducedMotion, useOnScreen } from "./ui.jsx";
 
 const FRIENDS = [["Ana", 60], ["Leo", 80], ["Mia", 40], ["You", 70]];
 const TARGET = 250;
+
+// A round glass, lit from the top left. The liquid sits at `value` percent.
+function Glass({ value }) {
+  const level = value > 0 ? 200 - value * 1.4 : 236;
+  return (
+    <svg className="glass" viewBox="0 0 200 240" {...progress(value, "Demo pool")}>
+      <linearGradient id="glass-body"><stop stopColor="#fff" stopOpacity=".75" /><stop offset=".45" stopColor="#fff" stopOpacity=".3" /><stop offset="1" stopColor="#7fae00" stopOpacity=".4" /></linearGradient>
+      <linearGradient id="glass-liquid"><stop stopColor="#9a52ff" /><stop offset=".35" stopColor="#7a1cf7" /><stop offset="1" stopColor="#3d078f" /></linearGradient>
+      <linearGradient id="glass-surface"><stop stopColor="#d9c2ff" /><stop offset="1" stopColor="#8f45ff" /></linearGradient>
+      <radialGradient id="glass-shade"><stop stopColor="#2c3d00" stopOpacity=".6" /><stop offset="1" stopColor="#2c3d00" stopOpacity="0" /></radialGradient>
+      <clipPath id="glass-inside"><path d="M24 34a76 16 0 0 1 152 0V200a76 16 0 0 1-152 0z" /></clipPath>
+      <ellipse cx="108" cy="212" rx="92" ry="22" fill="url(#glass-shade)" />
+      <g clipPath="url(#glass-inside)">
+        <path d="M24 0H176V240H24z" fill="url(#glass-body)" />
+        <ellipse cx="100" cy="200" rx="76" ry="16" fill="#fff" opacity=".35" />
+        <g className="glass-level" style={{ transform: `translateY(${level}px)` }}>
+          <path d="M24 0H176V240H24z" fill="url(#glass-liquid)" />
+          <ellipse cx="100" rx="76" ry="16" fill="url(#glass-surface)" />
+        </g>
+      </g>
+      <path d="M42 66V178" stroke="#fff" strokeOpacity=".7" strokeWidth="9" />
+      <path d="M57 72V118" stroke="#fff" strokeOpacity=".45" strokeWidth="4" />
+      <path d="M24 34V200a76 16 0 0 0 152 0V34" stroke="#14052e" strokeWidth="5" />
+      <ellipse cx="100" cy="34" rx="79" ry="18" stroke="#14052e" strokeWidth="7" />
+      <path d="M27 29C40 20 68 17 96 17" stroke="#fff" strokeOpacity=".75" strokeWidth="2.5" />
+    </svg>
+  );
+}
 
 export function PoolDemo() {
   const [paid, setPaid] = useState([]);
@@ -23,7 +51,7 @@ export function PoolDemo() {
   return (
     <div className="demo pool-demo" role="group" aria-label="Try a pool">
       <div className="demo-stage">
-        <Jar value={end ? 0 : (total / TARGET) * 100} label="Demo pool" />
+        <Glass value={end ? 0 : (total / TARGET) * 100} />
         <div className="friends">
           {FRIENDS.map(([name, amount], i) => {
             const inJar = paid.includes(i) && end !== "refunded";
@@ -50,6 +78,7 @@ export function PoolDemo() {
 
 const DAYS = 30;
 const PAY = 3000;
+const PIPE = "M0 32C45 32 45 6 80 6S130 58 160 58 185 32 220 32";
 const xlm = (n) => `${Math.round(n).toLocaleString("en-US")} XLM`;
 
 export function StreamDemo() {
@@ -82,8 +111,7 @@ export function StreamDemo() {
       <div className="demo-stage">
         <div className="end"><Avatar address="friend-You" size={64} /><span>You<b>{xlm(PAY - earned)}</b><small>{stopped ? "came back" : "still locked"}</small></span></div>
         <svg className="pipe" viewBox="0 0 220 64" preserveAspectRatio="none" aria-hidden="true">
-          <path className="pipe-wall" d="M0 32C45 32 45 6 80 6S130 58 160 58 185 32 220 32" />
-          <path className="pipe-flow" d="M0 32C45 32 45 6 80 6S130 58 160 58 185 32 220 32" />
+          {["shade", "wall", "core", "flow", "glint", "shine"].map((part) => <path key={part} className={`pipe-${part}`} d={PIPE} />)}
         </svg>
         <div className="end"><Avatar address="friend-Maya" size={64} /><span>Maya<b>{xlm(earned)}</b><small>{stopped ? "kept" : "earned"}</small></span></div>
       </div>

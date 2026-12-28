@@ -2,13 +2,13 @@ import React, { useState } from "react";
 import { nowSec } from "./math.js";
 import { Ribbon, splitAmount, useTick } from "./ui.jsx";
 
-const INK = "#14052e";
-const LIME = "#c8f902";
-const LIME_DK = "#8fc400";
-const VIOLET = "#7a1cf7";
-const VIOLET_DK = "#4a0aa8";
+export const INK = "#14052e";
+export const LIME = "#c8f902";
+export const LIME_DK = "#8fc400";
+export const VIOLET = "#7a1cf7";
+export const VIOLET_DK = "#4a0aa8";
 
-const CoinFace = ({ r }) => (
+export const CoinFace = ({ r }) => (
   <>
     <ellipse cx={r * 0.13} cy={r * 0.08} rx={r} ry={r} fill="#fff" />
     <circle r={r} fill={LIME} />

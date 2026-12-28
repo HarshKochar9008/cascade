@@ -3,6 +3,9 @@
   <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="345" y1="0" x2="165" y2="0"><stop stop-color="#faf7d9"/><stop offset=".38" stop-color="#8f8b7c"/><stop offset=".6" stop-color="#8f8b7c"/><stop offset="1" stop-color="#faf7d9"/></linearGradient>
   <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="0" y1="181" x2="0" y2="350"><stop stop-color="#faf7d9"/><stop offset=".4" stop-color="#8f8b7c"/><stop offset=".5" stop-color="#8f8b7c"/><stop offset="1" stop-color="#faf7d9"/></linearGradient>
   <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="150" y1="140" x2="338" y2="70"><stop stop-color="#faf7d9"/><stop offset=".36" stop-color="#8f8b7c"/><stop offset=".62" stop-color="#8f8b7c"/><stop offset="1" stop-color="#faf7d9"/></linearGradient>
+  <!-- logo.svg#bare leaves the black tile out. -->
+  <style>#bare:target ~ rect { display: none }</style>
+  <g id="bare"/>
   <rect width="506" height="508" rx="96"/>
   <g fill="none" stroke-width="49">
     <path stroke="url(#a)" d="M400 356C355 356 310 455 185 455 110 455 60 405 60 333"/>

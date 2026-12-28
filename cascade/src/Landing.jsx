@@ -6,6 +6,7 @@ import { loadCounts } from "./data.js";
 import {
   BillIcon, GiftIcon, GrantIcon, OutIcon, PayslipIcon, RepeatIcon, VestIcon,
 } from "./icons.jsx";
+import SafeArt from "./SafeArt.jsx";
 import { Logo, Ribbon, useOnScreen } from "./ui.jsx";
 
 const REPO = "https://github.com/HarshKochar9008/cascade";
@@ -25,7 +26,6 @@ const USES = [
 
 const Badge = () => (
   <a className="badge" href="#top" aria-label="Back to top"><svg viewBox="0 0 120 120" aria-hidden="true">
-    <circle cx="60" cy="60" r="60" />
     <defs><path id="ring" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0" /></defs>
     <circle cx="60" cy="60" r="38" fill="none" stroke="#3d3d3d" />
     <text className="badge-text"><textPath href="#ring" textLength="282">Cascade  Cascade  Cascade  Cascade  </textPath></text>
@@ -48,25 +48,6 @@ function Counts() {
         ? <>payments opened on Stellar testnet: {plural(counts.pools, "pool")} and {plural(counts.streams, "stream")}</>
         : "payments opened on Stellar testnet"}</p>
     </div>
-  );
-}
-
-// Who can move the money: the two people, through the contract. Not us.
-function Custody() {
-  const [ref, visible] = useOnScreen(0.5);
-  return (
-    <svg ref={ref} className={`custody${visible ? " on" : ""}`} viewBox="0 0 600 300" role="img"
-         aria-label="Money goes from you, through the contract, to them. Cascade has no connection to it.">
-      <path className="wire" d="M92 90H250M350 90H508" />
-      <path className="wire-flow" d="M92 90H250M350 90H508" />
-      <path className="wire-cut" pathLength="100" d="M300 250V212" />
-      <g className="cut"><path d="M286 176l28 24M314 176l-28 24" /></g>
-      <circle cx="56" cy="90" r="38" fill="#fff" /><text x="56" y="96" className="dark">You</text>
-      <circle cx="544" cy="90" r="38" fill="#fff" /><text x="544" y="96" className="dark">Them</text>
-      <rect x="246" y="42" width="108" height="100" rx="24" fill="#c8f902" />
-      <path className="shackle" d="M278 44V26a22 22 0 0 1 44 0v18" /><text x="300" y="98" className="dark">Contract</text>
-      <rect x="236" y="250" width="128" height="44" rx="22" fill="none" stroke="#5a5a5a" strokeWidth="2" strokeDasharray="6 7" /><text x="300" y="277">Cascade</text>
-    </svg>
   );
 }
 
@@ -149,7 +130,7 @@ export default function Landing({ go, address, onConnect, onDemo }) {
             <a className="btn line" href={REPO} target="_blank" rel="noreferrer">Read the code</a>
           </div>
         </div>
-        <Custody />
+        <SafeArt />
       </section>
 
       <Badge />

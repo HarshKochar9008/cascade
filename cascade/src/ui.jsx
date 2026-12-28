@@ -12,7 +12,7 @@ export const Waves = ({ size = 24, ...rest }) => (
 );
 
 export const Logo = () => (
-  <><img src={logo} width="36" height="36" alt="" />Cascade</>
+  <><img src={`${logo}#bare`} width="36" height="36" alt="" />Cascade</>
 );
 
 /* The logo's ribbon as one flat line, centred on 0,0, for coins and badges. */
@@ -57,7 +57,7 @@ export function LiveAmount({ compute, dp = 6 }) {
   return <span className="live">{int}<span className="frac">.{frac}</span> <small>XLM</small></span>;
 }
 
-const progress = (value, label) => ({
+export const progress = (value, label) => ({
   role: "progressbar", "aria-label": label, "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(value),
 });
 
