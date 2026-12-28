@@ -1,3 +1,4 @@
+import logo from "../../cascade/src/logo.svg";
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import {
   connectWallet,
@@ -37,7 +38,7 @@ const ArrowIcon = (p) => <Ico {...p} d={<><path d="M5 12h14" /><path d="m12 5 7 
 const UndoIcon = (p) => <Ico {...p} d={<><path d="M9 14 4 9l5-5" /><path d="M4 9h11a6 6 0 0 1 0 12h-3" /></>} />;
 
 function Logo({ size = 27 }) {
-  return <span className="logo-wave" style={{ fontSize: size }} role="img" aria-label="Cascade">🌊</span>;
+  return <img className="logo-wave" src={logo} width={size + 6} height={size + 6} alt="" />;
 }
 
 /* ───────────────────────── landing hero ───────────────────────── */
@@ -101,7 +102,7 @@ function HeroScene() {
       <div className="hero-mound" />
       <div className="hero-wave" ref={waveRef}>
         <span className="hero-wave-face">
-          <span className="hero-wave-emoji" role="img" aria-label="Cascade wave">🌊</span>
+          <img className="hero-wave-emoji" src={logo} alt="" />
         </span>
       </div>
     </div>

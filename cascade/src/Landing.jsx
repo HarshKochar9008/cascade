@@ -6,7 +6,7 @@ import { loadCounts } from "./data.js";
 import {
   BillIcon, GiftIcon, GrantIcon, OutIcon, PayslipIcon, RepeatIcon, VestIcon,
 } from "./icons.jsx";
-import { Logo, Waves, useOnScreen } from "./ui.jsx";
+import { Logo, Ribbon, useOnScreen } from "./ui.jsx";
 
 const REPO = "https://github.com/HarshKochar9008/cascade";
 const contractUrl = (id) => `https://stellar.expert/explorer/testnet/contract/${id}`;
@@ -24,13 +24,14 @@ const USES = [
 ];
 
 const Badge = () => (
-  <svg className="badge" viewBox="0 0 120 120" aria-hidden="true">
+  <a className="badge" href="#top" aria-label="Back to top"><svg viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="60" />
     <defs><path id="ring" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0" /></defs>
     <circle cx="60" cy="60" r="38" fill="none" stroke="#3d3d3d" />
     <text className="badge-text"><textPath href="#ring" textLength="282">Cascade  Cascade  Cascade  Cascade  </textPath></text>
     <circle cx="58" cy="62" r="25" fill="#7a1cf7" /><circle cx="60" cy="60" r="25" fill="#c8f902" />
-    <g transform="translate(44 44) scale(1.34)" color="#000"><Waves size={24} /></g>
-  </svg>
+    <g transform="translate(60 60)" color="#000"><Ribbon size={34} /></g>
+  </svg></a>
 );
 
 const plural = (n, word) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
@@ -93,7 +94,7 @@ export default function Landing({ go, address, onConnect, onDemo }) {
         <div className="hero-copy">
           <h1>
             <span><i>Your money,</i></span>{" "}
-            <span><i><b>pooled &amp;</b> <Badge /></i></span>{" "}
+            <span><i><b>pooled &amp;</b></i></span>{" "}
             <span><i><b>streamed</b> live</i></span>
           </h1>
           <div className="hero-act">
@@ -151,6 +152,7 @@ export default function Landing({ go, address, onConnect, onDemo }) {
         <Custody />
       </section>
 
+      <Badge />
       <footer className="foot">
         <span className="logo"><Logo /></span>
         <nav aria-label="Contracts and code">

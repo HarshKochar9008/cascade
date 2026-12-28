@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import logo from "./logo.svg";
 import { nowSec } from "./math.js";
 
 /* Two stacked waves: money in motion. */
@@ -11,7 +12,12 @@ export const Waves = ({ size = 24, ...rest }) => (
 );
 
 export const Logo = () => (
-  <><span className="logo-mark"><Waves size={18} /></span>Cascade</>
+  <><img src={logo} width="36" height="36" alt="" />Cascade</>
+);
+
+/* The logo's ribbon as one flat line, centred on 0,0, for coins and badges. */
+export const Ribbon = ({ size }) => (
+  <path transform={`scale(${size / 506}) translate(-253 -254)`} fill="none" stroke="currentColor" strokeWidth="49" d="M60 333C60 215 190 56 340 56 405 56 445 88 445 120 445 143 427 160 403 160 360 160 310 54 185 54 110 54 62 108 62 180 62 290 190 457 340 457 405 457 441 428 441 395 441 372 423 356 399 356 355 356 310 455 185 455 110 455 60 405 60 333z" />
 );
 
 export const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;

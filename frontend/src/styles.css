@@ -65,7 +65,7 @@ body {
   margin: 0;
 }
 .brand h1 b { color: var(--primary); font-weight: 700; }
-.logo-wave { font-size: 27px; line-height: 1; filter: drop-shadow(0 0 11px rgba(245, 158, 11, 0.5)); }
+.logo-wave { border-radius: 8px; }
 .header-spacer { flex: 1; }
 
 .wallet-btn,
@@ -442,9 +442,9 @@ button:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 }
 /* idle-float layer */
 .hero-wave-emoji {
-  display: inline-block;
-  font-size: clamp(60px, 10vw, 112px);
-  line-height: 1;
+  display: block;
+  width: clamp(60px, 10vw, 112px);
+  border-radius: 20%;
   filter: drop-shadow(0 16px 26px rgba(40, 20, 60, 0.4)) drop-shadow(0 0 22px rgba(255, 220, 140, 0.4));
   animation: wave-float 5.5s ease-in-out infinite;
 }

@@ -1,0 +1,20 @@
+# Render Blueprint for the read-only indexer in server/.
+# The free plan has no disk and sleeps when idle: the index is rebuilt from the
+# chain on start, and the app reads the chain directly until it is ready.
+services:
+  - type: web
+    name: cascade-stellar-indexer
+    runtime: node
+    plan: free
+    branch: main
+    # Runs from the repo root because server/ imports ../shared.
+    buildCommand: npm ci --prefix server
+    startCommand: npm start --prefix server
+    healthCheckPath: /api/health
+    buildFilter:
+      paths: [server/**, shared/**, render.yaml]
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: HOST
+        value: 0.0.0.0

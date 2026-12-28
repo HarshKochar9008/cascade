@@ -17,3 +17,6 @@ frontend/.env
 cascade/.env
 server/.env
 server/data/
+
+# Hosting
+.vercel

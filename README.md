@@ -1,4 +1,4 @@
-# 🌊 Cascade — pool and stream money on Stellar
+# <img src="cascade/src/logo.svg" width="36" alt=""> Cascade — pool and stream money on Stellar
 
 ![Cascade](demo/cover.png)
 
@@ -196,3 +196,11 @@ Contract.
 ## License
 
 MIT
+
+## Deploy
+
+- **Backend (Render):** create a Blueprint from this repo; `render.yaml` holds the
+  settings. It needs no secrets.
+- **App (Vercel):** import this repo and keep the root directory as is;
+  `vercel.json` holds the settings. Set `VITE_API_URL` to the Render URL, without
+  a trailing slash, then redeploy. Without it the app reads the chain directly.

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { nowSec } from "./math.js";
-import { splitAmount, useTick } from "./ui.jsx";
+import { Ribbon, splitAmount, useTick } from "./ui.jsx";
 
 const INK = "#14052e";
 const LIME = "#c8f902";
@@ -13,10 +13,7 @@ const CoinFace = ({ r }) => (
     <ellipse cx={r * 0.13} cy={r * 0.08} rx={r} ry={r} fill="#fff" />
     <circle r={r} fill={LIME} />
     <circle r={r * 0.76} fill="none" strokeWidth="3" strokeDasharray={`${r * 1.7} ${r * 0.22}`} />
-    <g transform={`scale(${r / 17}) translate(-12 -11)`} strokeWidth="2.8" fill="none">
-      <path d="M4 8c2.7 0 2.7 3 5.3 3s2.7-3 5.4-3 2.6 3 5.3 3" />
-      <path d="M4 14c2.7 0 2.7 3 5.3 3s2.7-3 5.4-3 2.6 3 5.3 3" />
-    </g>
+    <g color={INK}><Ribbon size={r * 1.15} /></g>
   </>
 );
 
@@ -189,7 +186,7 @@ export default function HeroArt() {
           <ellipse cx="84" cy="664" rx="60" ry="26" fill={LIME} />
           <ellipse cx="84" cy="664" rx="42" ry="16" fill="none" strokeWidth="3" />
         </g>
-        <path className="twinkle" d="M34 500c5 30 8 33 34 40-26 7-29 10-34 40-5-30-8-33-34-40 26-7 29-10 34-40z" fill="#ffd84d" stroke="none" />
+        <path d="M34 500c5 30 8 33 34 40-26 7-29 10-34 40-5-30-8-33-34-40 26-7 29-10 34-40z" fill="#ffd84d" stroke="none" />
       </g>
     </svg>
   );

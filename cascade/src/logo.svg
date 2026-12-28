@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 506 508">
+  <!-- One ribbon, drawn as four pieces so each crossing goes over or under. -->
+  <linearGradient id="a" gradientUnits="userSpaceOnUse" x1="345" y1="0" x2="165" y2="0"><stop stop-color="#faf7d9"/><stop offset=".38" stop-color="#8f8b7c"/><stop offset=".6" stop-color="#8f8b7c"/><stop offset="1" stop-color="#faf7d9"/></linearGradient>
+  <linearGradient id="b" gradientUnits="userSpaceOnUse" x1="0" y1="181" x2="0" y2="350"><stop stop-color="#faf7d9"/><stop offset=".4" stop-color="#8f8b7c"/><stop offset=".5" stop-color="#8f8b7c"/><stop offset="1" stop-color="#faf7d9"/></linearGradient>
+  <linearGradient id="c" gradientUnits="userSpaceOnUse" x1="150" y1="140" x2="338" y2="70"><stop stop-color="#faf7d9"/><stop offset=".36" stop-color="#8f8b7c"/><stop offset=".62" stop-color="#8f8b7c"/><stop offset="1" stop-color="#faf7d9"/></linearGradient>
+  <rect width="506" height="508" rx="96"/>
+  <g fill="none" stroke-width="49">
+    <path stroke="url(#a)" d="M400 356C355 356 310 455 185 455 110 455 60 405 60 333"/>
+    <path stroke="url(#b)" d="M62 180C62 290 190 457 340 457"/>
+    <path stroke="#faf7d9" d="M339 457C405 457 441 428 441 395 441 372 423 356 399 356"/>
+    <path stroke="url(#c)" d="M60 334C60 215 190 56 340 56"/>
+    <path stroke="#faf7d9" d="M339 56C405 56 445 88 445 120 445 143 427 160 403 160 360 160 310 54 185 54 110 54 62 108 62 181"/>
+  </g>
+</svg>
