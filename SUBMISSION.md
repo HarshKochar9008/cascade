@@ -25,7 +25,7 @@ the funds, so nobody has to.
 
 ## Tags
 
-Stellar, Soroban, Rust, Payments, DeFi, React, Freighter
+Stellar, Soroban, Rust, USDC, Payments, DeFi, React, Freighter
 
 ## Description
 
@@ -58,6 +58,8 @@ Cascade puts a smart contract in the middle instead of a person.
 - If the sender cancels, the recipient keeps what has unlocked and the sender gets
   the rest back.
 
+Both work in **XLM or USDC**, so a salary or a shared bill can hold a steady value.
+
 ### Try it in a minute
 
 1. Open the [demo](https://cascade-stellar.vercel.app/?demo=1) to look around with
@@ -65,6 +67,13 @@ Cascade puts a smart contract in the middle instead of a person.
 2. For real testnet payments, install [Freighter](https://www.freighter.app/),
    switch it to Testnet and connect. The app can fund a new wallet with test XLM.
 3. Open a pool or a stream, then share its link.
+4. To pay in USDC, choose "Add USDC to this wallet" in the wallet menu and get free
+   test USDC from [Circle's faucet](https://faucet.circle.com/).
+
+**If Freighter shows a warning:** it may say this site was flagged as malicious. It
+gives no reason, and we believe it is a false positive: the source is public and the
+app only uses testnet. The demo needs no wallet. For real payments, use a new
+Freighter wallet that holds nothing else, or run the app from the source code.
 
 ### Proof on Stellar testnet
 
@@ -75,6 +84,8 @@ Cascade puts a smart contract in the middle instead of a person.
 | Stream opened | [1b572276…](https://stellar.expert/explorer/testnet/tx/1b57227610f79b2c5a923b44eace0d0b3c0b0d7019035686136d4d062b7e7145) |
 | Recipient withdrew from the stream | [b4aca0f1…](https://stellar.expert/explorer/testnet/tx/b4aca0f1d470cd0ad1d8c6959198759657f25133d391531969e144963f04a5cd) |
 | Stream canceled and split | [e0ce6b91…](https://stellar.expert/explorer/testnet/tx/e0ce6b91f71d8911f369ec499e8c8cdf9b0fd0a46a664cf3a747ecc88cfd9aae) |
+| Pool paid out in USDC | [560a6c04…](https://stellar.expert/explorer/testnet/tx/560a6c04c38507dd159a1e8c591afde86c0558c9dbcd8ee282f965b0e5dd736e) |
+| Recipient withdrew USDC from a stream | [b97f5355…](https://stellar.expert/explorer/testnet/tx/b97f53558bb714143c3fb22125e27c91ef7a3c5d52bf0587657001424224c49b) |
 
 Contracts:
 
@@ -93,7 +104,7 @@ Contracts:
 
 49 contract tests, 23 of them on security: signing as someone else, withdrawing
 twice, draining another pool or stream, overflow, and a malicious token that calls
-back into the contract. The app and indexer have 18 more.
+back into the contract. The app and indexer have 20 more.
 
 ### Why Stellar
 

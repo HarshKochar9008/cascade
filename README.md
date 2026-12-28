@@ -10,9 +10,17 @@ Two ways to move money, both held by smart contracts instead of a middleman:
 - **Streams** pay one person by the second: payroll, subscriptions, vesting with
   a locked period, and grants. Cancel at any time and the split is exact.
 
+Both work in **XLM or USDC**.
+
 🌐 **[Try it live →](https://cascade-stellar.vercel.app/)**
 · **[Explore the demo (no wallet) →](https://cascade-stellar.vercel.app/?demo=1)**
-(Stellar testnet · [Freighter](https://www.freighter.app/) for real streams)
+(Stellar testnet · [Freighter](https://www.freighter.app/) for real payments)
+
+> **For judges:** Freighter may warn that this site was flagged as malicious. It
+> gives no reason, and we believe it is a false positive: the full source is in
+> this repo and the app only uses testnet. The demo link needs no wallet. To try
+> real payments, use a new Freighter wallet that holds nothing else, or run the
+> app yourself with the steps in [How to run](#how-to-run).
 
 > Built for **Stellar Hacks: Full Orbit**. Soroban smart contract + a live React
 > dashboard, on Stellar testnet.
@@ -111,7 +119,7 @@ contracts/pool/          Pool contract, first released as v1
 > streaming payments. The app in `cascade/` now covers both. Both contracts are
 > deployed on testnet.
 
-## Run it
+## How to run
 
 ### Contracts
 
@@ -148,6 +156,10 @@ in `cascade/`, then open the indexer's address.
 Connect [Freighter](https://www.freighter.app/) on **Testnet**, open a stream,
 and watch it flow. Fresh wallet? The app funds it from Friendbot in one click.
 
+To pay in USDC, choose **Add USDC to this wallet** in the wallet menu, then get
+free test USDC from [Circle's faucet](https://faucet.circle.com/) (pick Stellar
+Testnet). Anyone you pay in USDC has to add it to their wallet too.
+
 ## Contract reference
 
 ```rust
@@ -163,8 +175,8 @@ stream_count() -> u32
 ```
 
 Amounts are in the token's smallest unit (stroops for XLM; 1 XLM = 10⁷ stroops).
-Any Stellar asset works; the app defaults to native XLM via the Stellar Asset
-Contract.
+The contracts accept any Stellar asset. The app offers XLM and Circle's testnet
+USDC, both through their Stellar Asset Contracts and both with 7 decimals.
 
 ## Quality & security
 
@@ -191,7 +203,7 @@ Contract.
 
 ## License
 
-MIT
+[MIT](LICENSE)
 
 ## Deploy
 
