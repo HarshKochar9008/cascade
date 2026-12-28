@@ -19,6 +19,13 @@ exact: the recipient keeps what vested, the sender reclaims the rest.
 [`CBSCHDRKBSK4XIXQMECT3PK4EOXQ4KXTUNS3VUHOPNHF5ACJ5T77TJZL`](https://stellar.expert/explorer/testnet/contract/CBSCHDRKBSK4XIXQMECT3PK4EOXQ4KXTUNS3VUHOPNHF5ACJ5T77TJZL)
 — a full create → accrue → withdraw cycle has been exercised on-chain.
 
+## Demo
+
+▶️ **[Watch the 36s demo](cascade/demo/cascade-demo.mp4)** — the problem → streaming
+concept → live dashboard → open a stream → fair cancellation → on Stellar.
+
+![Cascade dashboard](cascade/demo/dashboard.png)
+
 ---
 
 ## Why streaming
