@@ -563,7 +563,7 @@ export default function App() {
     }
     getConnectedAddress().then((a) => {
       if (a) { setAddress(a); checkFunded(a); refresh(a); }
-    });
+    }).catch((e) => setError(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -615,8 +615,10 @@ export default function App() {
     const url = new URL(window.location);
     url.searchParams.set("stream", id);
     window.history.pushState({}, "", url);
-    navigator.clipboard?.writeText(url.toString());
-    flash("Stream link copied");
+    if (!navigator.clipboard) { flash("Couldn't copy the stream link"); return; }
+    navigator.clipboard.writeText(url.toString())
+      .then(() => flash("Stream link copied"))
+      .catch(() => flash("Couldn't copy the stream link"));
   };
 
   const backToDash = () => {
@@ -686,7 +688,7 @@ export default function App() {
             <b>You're exploring a live demo</b>
             <span>These streams are sample data, ticking in real time. Connect a wallet to open real streams on testnet.</span>
           </div>
-          <button className="btn btn-accent" onClick={() => { setDemo(false); setAddress(null); setStreams([]); connect(); }}>Connect wallet</button>
+          <button className="btn btn-accent" onClick={() => { setDemo(false); setAddress(null); setStreams([]); void connect(); }}>Connect wallet</button>
         </div>
       )}
 

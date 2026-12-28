@@ -193,7 +193,7 @@ export default function App() {
         setAddress(a);
         checkFunded(a);
       }
-    });
+    }).catch((e) => setError(e.message));
   }, [checkFunded]);
 
   const connect = async () => {
@@ -232,7 +232,7 @@ export default function App() {
     if (!enterCreate) setActivePool(null);
     setEntered(true);
     requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
-    if (enterCreate && !address) connect();
+    if (enterCreate && !address) void connect();
   };
 
   const openPool = (id) => {
