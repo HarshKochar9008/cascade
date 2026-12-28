@@ -1,4 +1,4 @@
-// Soroban client plumbing shared by both frontends.
+// Soroban client plumbing for the app.
 // Reads use simulation; writes are signed with Freighter and submitted via RPC.
 import {
   rpc,

@@ -23,9 +23,6 @@ Two ways to move money, both held by smart contracts instead of a middleman:
 
 ## Demo
 
-▶️ **[Watch the 36s demo](cascade/demo/cascade-demo.mp4)** — the problem → streaming
-concept → live dashboard → open a stream → fair cancellation → on Stellar.
-
 ![Pools in the Cascade app](demo/screenshot.png)
 
 ---
@@ -108,7 +105,6 @@ contracts/pool/          Pool contract, first released as v1
 ├── src/lib.rs            create_pool / contribute / settle / refund + views
 ├── src/test.rs           17 functional tests (lifecycle, deadlines, edge cases)
 └── src/security.rs       14 adversarial tests (auth, theft, overflow, reentrancy)
-frontend/                Original pools-only dashboard (tag v1)
 ```
 
 > **Versions.** `v1` (tag) introduced group payment pools and `v2` added
@@ -172,8 +168,8 @@ Contract.
 
 ## Quality & security
 
-- `cargo test -p cascade-stream` — **18 tests**: 10 functional (linear vesting,
-  cliff gating, fair cancel, conservation, guards) and 8 adversarial
+- `cargo test -p cascade-stream` — **18 tests**: 9 functional (linear vesting,
+  cliff gating, fair cancel, conservation, guards) and 9 adversarial
   (`src/security.rs`).
 - `cargo clippy --all-targets -D warnings` — clean. `cargo fmt --check` — clean.
 - **Effects-before-interaction** (check-effects-interactions) on every token
