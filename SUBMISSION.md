@@ -1,99 +1,105 @@
-# Cascade pools — DoraHacks submission pack
+# Cascade: DoraHacks BUIDL
 
-Copy-paste material for the "Full Orbit" BUIDL submission. Fill the repo + video
-links where marked `<…>`.
+Copy each section into the matching field of the "Stellar Hacks: Full Orbit" form.
 
----
+## Name
 
-## Tagline (one line)
+Cascade
 
-Group payment pools that settle on Stellar — one shareable link, trustless
-refunds if the goal isn't met.
+## Tagline
 
-## Elevator pitch (3–4 sentences)
+Pool money with a group, or pay someone by the second. A Stellar contract holds
+the funds, so nobody has to.
 
-Splitting a group cost — a gift, rent, a shared booking — still runs on
-screenshots, IOUs and "I'll pay you back." Cascade replaces the organizer's
-trust with a Soroban contract: contributors keep custody until the goal is met,
-funds move to the recipient in a single on-chain settlement, and if the deadline
-passes short of target everyone pulls their exact amount back. No accounts, no
-custodian, no chasing — just a wallet and a link.
+## Links
 
-## The problem
+- Live app: https://cascade-stellar.vercel.app/
+- Demo, no wallet needed: https://cascade-stellar.vercel.app/?demo=1
+- Source code: https://github.com/HarshKochar9008/cascade
 
-- Collecting money from a group is coordination-heavy and trust-heavy.
-- Custodial "pot" apps hold the funds, charge fees, and can freeze or fail.
-- There's no guarantee contributors get refunded if a collection falls through.
+## Images
 
-## The solution
+- Logo: `demo/logo.png`
+- Cover: `demo/cover.png`
+- Screenshot: `demo/screenshot.png`
 
-A single Soroban contract acts as a registry of many pools. Each pool holds a
-recipient, a token, a funding target and a deadline:
+## Tags
 
-- **contribute** — anyone pays in; the contract tracks each address's exact share.
-- **settle** — permissionless once the target is met; pays the full balance to
-  the recipient. A pool never stalls on an absent organizer.
-- **refund** — after a missed deadline, each contributor reclaims their own funds;
-  a row is zeroed before payout, so no pool can be drained twice.
+Stellar, Soroban, Rust, Payments, DeFi, React, Freighter
 
-Identity is the wallet, so a pool is just a `?pool=<id>` link you share.
+## Description
 
-## How it's built
+### The problem
 
-- **Smart contract:** Rust / Soroban SDK 30, deployed to Stellar testnet.
-  Typed errors, typed `#[contractevent]`s, per-contributor accounting, storage
-  TTL management, reentrancy-safe transfers, works with any Stellar asset
-  (defaults to native XLM via the Stellar Asset Contract).
-- **Frontend:** React + Vite, Freighter wallet, `@stellar/stellar-sdk` RPC
-  client that builds, simulates, signs and submits contract calls.
-- **Tests:** 31 tests — 17 functional (lifecycle, guards, edge cases) and 14 adversarial
-  (auth bypass, impersonation, double-spend, cross-pool theft, overflow,
-  reentrancy, fund-conservation invariant). Clippy + cargo-audit + npm-audit
-  clean.
+Two everyday payments still depend on trusting someone.
 
-## What's live
+**Collecting from a group.** One person holds everyone's money for the gift, the
+cabin or the dinner. If the plan falls through, getting it back is up to them.
 
-- Contract deployed on testnet:
-  `CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE`
-- Verified on-chain end to end: create → contribute → settle (`settled → true`).
-- Explorer: https://stellar.expert/explorer/testnet/contract/CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE
+**Getting paid over time.** Salaries, subscriptions, vesting and grants arrive in
+lumps, after the work is done. Until then, all you have is a promise.
 
-## Maps to judging criteria
+### What Cascade does
 
-- **Working product (30):** deployed and exercised on-chain; full dApp runs locally.
-- **Innovation (25):** permissionless settlement + guaranteed self-service refunds;
-  shareable-link pools with wallet-as-identity.
-- **Market fit (25):** group payments is Stellar's core use case; universal pain,
-  no sign-up friction.
-- **Code quality (20):** typed errors, reentrancy-safe refund ordering, full test
-  suite, documented contract interface.
+Cascade puts a smart contract in the middle instead of a person.
 
-## Links to fill in
+**Pools** collect towards a target before a deadline.
 
-- Live demo: https://cascade-stellar.vercel.app/
-- GitHub repo: https://github.com/HarshKochar9008/cascade
-- Demo video: `<youtube/loom url>`
-- Live frontend (optional, if deployed): `<url>`
+- Share a link, and anyone with a Stellar wallet can chip in.
+- If the target is met, anyone can trigger the payout, so it never waits for an
+  absent organizer.
+- If the deadline passes first, each person takes back exactly what they put in.
 
----
+**Streams** pay one person continuously.
 
-## 90-second demo video script
+- The sender locks a deposit, and it unlocks to the recipient every second, with
+  an optional locked period at the start.
+- The recipient withdraws what has unlocked whenever they like.
+- If the sender cancels, the recipient keeps what has unlocked and the sender gets
+  the rest back.
 
-> Record your screen with the frontend (`npm run dev`) + Freighter on **Testnet**.
-> You'll need two browser profiles (or two Freighter accounts) to play organizer
-> and contributor convincingly — or just narrate one wallet as "everyone."
+### Try it in a minute
 
-1. **(0:00–0:15) Problem.** "Splitting a group gift means chasing people for
-   money and trusting whoever holds the pot. Here's that, trustless, on Stellar."
-2. **(0:15–0:35) Create.** Connect Freighter. Fill the form — "Sarah's birthday
-   gift," recipient address, 10 XLM target, 48h deadline. Hit **Create pool &
-   get link**. Approve in Freighter. Show the pool page and **Copy share link**.
-3. **(0:35–1:00) Contribute.** Open the `?pool=` link (second profile). Chip in 6
-   XLM, approve. Watch the progress bar move. Chip in the remaining 4 — bar hits
-   100%, status flips to **target met**.
-4. **(1:00–1:20) Settle.** Click **Pay out to recipient**, approve. Status flips
-   to **settled ✓**. Note anyone could trigger this — the organizer doesn't have
-   to be online.
-5. **(1:20–1:30) Refund (tell, optionally show).** "If a pool misses its deadline
-   instead, every contributor reclaims their exact amount — no one's stranded."
-   Close on the explorer page showing the live contract.
+1. Open the [demo](https://cascade-stellar.vercel.app/?demo=1) to look around with
+   sample data.
+2. For real testnet payments, install [Freighter](https://www.freighter.app/),
+   switch it to Testnet and connect. The app can fund a new wallet with test XLM.
+3. Open a pool or a stream, then share its link.
+
+### Proof on Stellar testnet
+
+| What happened | Transaction |
+| --- | --- |
+| Pool paid out after reaching its target | [c86dfe7b…](https://stellar.expert/explorer/testnet/tx/c86dfe7b46b2ec06fc4dd21eb1f5f0e58efb5890c7855150ef731bd35dd2e062) |
+| Contributor refunded after a missed deadline | [3796b9d6…](https://stellar.expert/explorer/testnet/tx/3796b9d6946d917b48a5381f45e8c45b341a8fa52ed877af33c8e7008c074c4e) |
+| Stream opened | [1b572276…](https://stellar.expert/explorer/testnet/tx/1b57227610f79b2c5a923b44eace0d0b3c0b0d7019035686136d4d062b7e7145) |
+| Recipient withdrew from the stream | [b4aca0f1…](https://stellar.expert/explorer/testnet/tx/b4aca0f1d470cd0ad1d8c6959198759657f25133d391531969e144963f04a5cd) |
+| Stream canceled and split | [e0ce6b91…](https://stellar.expert/explorer/testnet/tx/e0ce6b91f71d8911f369ec499e8c8cdf9b0fd0a46a664cf3a747ecc88cfd9aae) |
+
+Contracts:
+
+- Pools: [`CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE`](https://stellar.expert/explorer/testnet/contract/CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE)
+- Streams: [`CBSCHDRKBSK4XIXQMECT3PK4EOXQ4KXTUNS3VUHOPNHF5ACJ5T77TJZL`](https://stellar.expert/explorer/testnet/contract/CBSCHDRKBSK4XIXQMECT3PK4EOXQ4KXTUNS3VUHOPNHF5ACJ5T77TJZL)
+
+### How it's built
+
+- **Contracts:** two Soroban contracts in Rust, one for pools and one for streams.
+- **App:** React and Vite, with Freighter for signing.
+- **Indexer:** a small read-only Node service that follows contract events so the
+  app loads quickly. It holds no keys and cannot move funds. If it is down, the
+  app reads the chain directly.
+
+### Testing
+
+49 contract tests, 23 of them on security: signing as someone else, withdrawing
+twice, draining another pool or stream, overflow, and a malicious token that calls
+back into the contract. The app and indexer have 18 more.
+
+### Why Stellar
+
+Splitting a dinner or withdrawing an hour's pay only makes sense when a transfer
+costs almost nothing and settles in seconds. That is what Stellar is built for.
+
+### Limits today
+
+Cascade runs on testnet only, and the contracts have not been audited.
