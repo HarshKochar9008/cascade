@@ -1,0 +1,58 @@
+import React, { useEffect, useRef, useState } from "react";
+import { short, xlm } from "./format.js";
+import { CopyIcon, DropIcon, OutIcon, PowerIcon, SwapIcon } from "./icons.jsx";
+import { Avatar } from "./ui.jsx";
+
+const LOW = 50_000_000n; // 5 XLM
+
+export default function WalletMenu({ wallet, busy, onCopy, onFund, onDisconnect }) {
+  const [open, setOpen] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const root = useRef(null);
+  const { address, balance, rightNetwork } = wallet;
+
+  useEffect(() => {
+    if (!open) { setSwitching(false); return undefined; }
+    const onDown = (e) => { if (!root.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      root.current?.querySelector("button")?.focus();
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  // A switch made in Freighter has arrived.
+  useEffect(() => setSwitching(false), [address]);
+
+  const run = (action) => () => { setOpen(false); action(); };
+  return (
+    <div className="wallet" ref={root}>
+      <button className={`wallet-btn${rightNetwork ? "" : " bad"}`} aria-expanded={open} aria-controls="wallet-menu" onClick={() => setOpen(!open)}>
+        <Avatar address={address} size={28} />{short(address)}
+        <svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" /></svg>
+      </button>
+      {open && (
+        <div className="menu" id="wallet-menu">
+          <div className="menu-head">
+            <strong>{balance === undefined ? "Checking balance…" : balance === null ? "0 XLM" : xlm(balance.total)}</strong>
+            <p>{balance ? `${xlm(balance.spendable)} available to use` : balance === null ? "Not active on testnet yet" : ""}</p>
+            <p className={rightNetwork ? "" : "bad-text"}>{rightNetwork ? "Stellar testnet" : "Wrong network. Switch Freighter to Testnet."}</p>
+          </div>
+          <button onClick={run(onCopy)}><CopyIcon />Copy address</button>
+          <a href={`https://stellar.expert/explorer/testnet/account/${address}`} target="_blank" rel="noreferrer" onClick={() => setOpen(false)}><OutIcon />View on explorer</a>
+          {(balance === null || (balance && balance.spendable < LOW)) && (
+            <button disabled={busy} onClick={run(onFund)}><DropIcon />Get free test XLM</button>
+          )}
+          <button aria-expanded={switching} onClick={() => setSwitching(!switching)}><SwapIcon />Switch account</button>
+          {switching && <p className="menu-tip">Open Freighter and pick another account. This page follows within a few seconds. If it disconnects, the new account needs your approval: press Connect wallet.</p>}
+          <button onClick={run(onDisconnect)}><PowerIcon />Disconnect</button>
+        </div>
+      )}
+    </div>
+  );
+}

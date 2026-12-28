@@ -1,0 +1,7 @@
+// Public testnet deployments, used when no contract ids are configured.
+export const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
+export const TESTNET = {
+  streamContract: "CBSCHDRKBSK4XIXQMECT3PK4EOXQ4KXTUNS3VUHOPNHF5ACJ5T77TJZL",
+  poolContract: "CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE",
+  token: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+};

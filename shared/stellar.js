@@ -13,45 +13,17 @@ import {
   isConnected,
   requestAccess,
   getAddress,
+  getNetworkDetails,
   signTransaction,
 } from "@stellar/freighter-api";
-import {
-  CONTRACT_ID,
-  RPC_URL,
-  NETWORK_PASSPHRASE,
-  DECIMALS,
-} from "./network.js";
+import { errorText, friendlyError } from "./errors.js";
+import { RPC_URL, NETWORK_PASSPHRASE } from "./network.js";
 
-const server = new rpc.Server(RPC_URL, {
+export { toStroops, fromStroops, stroopsToNum } from "./amounts.js";
+
+export const server = new rpc.Server(RPC_URL, {
   allowHttp: RPC_URL.startsWith("http://"),
 });
-
-function contract() {
-  if (!CONTRACT_ID) {
-    throw new Error("VITE_CONTRACT_ID is not set. Run scripts/deploy.sh first.");
-  }
-  return new Contract(CONTRACT_ID);
-}
-
-// ---- amount helpers (XLM <-> stroops) ----
-export function toStroops(amountXlm) {
-  const [whole, frac = ""] = String(amountXlm).split(".");
-  const fracPadded = (frac + "0".repeat(DECIMALS)).slice(0, DECIMALS);
-  return BigInt(whole || "0") * 10n ** BigInt(DECIMALS) + BigInt(fracPadded || "0");
-}
-
-export function fromStroops(stroops) {
-  const v = BigInt(stroops);
-  const neg = v < 0n;
-  const a = neg ? -v : v;
-  const whole = a / 10n ** BigInt(DECIMALS);
-  const frac = (a % 10n ** BigInt(DECIMALS))
-    .toString()
-    .padStart(DECIMALS, "0")
-    .replace(/0+$/, "");
-  const s = frac ? `${whole}.${frac}` : `${whole}`;
-  return neg ? `-${s}` : s;
-}
 
 // ---- scval encoders ----
 export const addr = (a) => new Address(a).toScVal();
@@ -66,7 +38,7 @@ export async function connectWallet() {
     throw new Error("Freighter not detected. Install the extension.");
   }
   const access = await requestAccess();
-  if (access.error) throw new Error(access.error);
+  if (access.error) throw friendlyError(access.error);
   return access.address;
 }
 
@@ -77,6 +49,56 @@ export async function getConnectedAddress() {
   } catch {
     return null;
   }
+}
+
+// The account and network selected in Freighter right now. `address` is null when
+// the wallet is locked or its current account hasn't approved this site.
+export async function readWallet() {
+  if (!(await isConnected()).isConnected) return { address: null, rightNetwork: true };
+  const [address, details] = await Promise.all([getConnectedAddress(), getNetworkDetails()]);
+  return {
+    address,
+    rightNetwork: !!details.error || details.networkPassphrase === NETWORK_PASSPHRASE,
+  };
+}
+
+// Freighter signs with whichever account is selected, whatever we ask for, so
+// make sure it is still the one the transaction was built for.
+async function assertWallet(caller) {
+  const { address, rightNetwork } = await readWallet();
+  if (!rightNetwork) {
+    throw new Error(`Freighter is on a different network. Switch it to ${IS_TESTNET ? "Testnet" : "the app's network"} and try again.`);
+  }
+  if (address !== caller) {
+    throw new Error("Freighter is using a different account, or is locked. Select the account shown here and try again.");
+  }
+}
+
+// ---- transaction progress ----
+// Stages: "preparing", "signing", "confirming", then "done" (with the hash) or "failed".
+const listeners = new Set();
+export function onTransaction(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+const report = (stage, hash = null) => listeners.forEach((fn) => fn({ stage, hash }));
+
+// ---- balance ----
+const BASE_RESERVE = 5_000_000n; // 0.5 XLM
+
+// { total, spendable } in stroops, or null when the account doesn't exist yet.
+export async function getBalance(address) {
+  let entry;
+  try {
+    entry = await server.getAccountEntry(address);
+  } catch (e) {
+    if (/account not found/i.test(errorText(e))) return null;
+    throw friendlyError(e);
+  }
+  const { balance, num_sub_entries: subEntries } = JSON.parse(JSON.stringify(entry));
+  const total = BigInt(balance);
+  const spendable = total - BASE_RESERVE * BigInt(2 + subEntries);
+  return { total, spendable: spendable > 0n ? spendable : 0n };
 }
 
 // ---- testnet account activation (Friendbot) ----
@@ -108,58 +130,97 @@ export async function fundTestnetAccount(address) {
   return true;
 }
 
-// ---- read (simulate) ----
-export async function readCall(caller, method, ...args) {
-  const account = await server.getAccount(caller);
-  const tx = new TransactionBuilder(account, {
-    fee: BASE_FEE,
-    networkPassphrase: NETWORK_PASSPHRASE,
-  })
-    .addOperation(contract().call(method, ...args))
-    .setTimeout(30)
-    .build();
+const SIGNING_WINDOW = 180; // seconds, including the time to approve in Freighter
+const CONFIRM_TIMEOUT = 60_000;
 
-  const sim = await server.simulateTransaction(tx);
-  if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
-  return scValToNative(sim.result.retval);
-}
+// Read and write helpers bound to one contract. `errors` maps its error codes to text.
+export function contractClient(contractId, errors) {
+  if (!contractId) {
+    const missing = async () => {
+      throw new Error("No contract is configured for this network.");
+    };
+    return { readCall: missing, writeCall: missing };
+  }
+  const contract = new Contract(contractId);
 
-// ---- write (sign + submit) ----
-export async function writeCall(caller, method, ...args) {
-  const account = await server.getAccount(caller);
-  const tx = new TransactionBuilder(account, {
-    fee: BASE_FEE,
-    networkPassphrase: NETWORK_PASSPHRASE,
-  })
-    .addOperation(contract().call(method, ...args))
-    .setTimeout(60)
-    .build();
+  // ---- read (simulate) ----
+  async function readCall(caller, method, ...args) {
+    const account = await server.getAccount(caller);
+    const tx = new TransactionBuilder(account, {
+      fee: BASE_FEE,
+      networkPassphrase: NETWORK_PASSPHRASE,
+    })
+      .addOperation(contract.call(method, ...args))
+      .setTimeout(30)
+      .build();
 
-  // prepareTransaction simulates and attaches footprint + resource fees.
-  const prepared = await server.prepareTransaction(tx);
-  const signed = await signTransaction(prepared.toXDR(), {
-    networkPassphrase: NETWORK_PASSPHRASE,
-    address: caller,
-  });
-  if (signed.error) throw new Error(signed.error);
-
-  const signedTx = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
-  const sent = await server.sendTransaction(signedTx);
-  if (sent.status === "ERROR") {
-    throw new Error(`Submission failed: ${JSON.stringify(sent.errorResult)}`);
+    const sim = await server.simulateTransaction(tx);
+    if (rpc.Api.isSimulationError(sim)) throw friendlyError(sim.error, errors);
+    return scValToNative(sim.result.retval);
   }
 
-  let result = await server.getTransaction(sent.hash);
-  const deadline = Date.now() + 30_000;
-  while (result.status === "NOT_FOUND" && Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, 1500));
-    result = await server.getTransaction(sent.hash);
+  // ---- write (sign + submit) ----
+  async function submit(caller, method, args) {
+    report("preparing");
+    await assertWallet(caller);
+    const account = await server.getAccount(caller);
+    const tx = new TransactionBuilder(account, {
+      fee: BASE_FEE,
+      networkPassphrase: NETWORK_PASSPHRASE,
+    })
+      .addOperation(contract.call(method, ...args))
+      .setTimeout(SIGNING_WINDOW)
+      .build();
+
+    // prepareTransaction simulates and attaches footprint + resource fees.
+    const prepared = await server.prepareTransaction(tx);
+    report("signing");
+    const signed = await signTransaction(prepared.toXDR(), {
+      networkPassphrase: NETWORK_PASSPHRASE,
+      address: caller,
+    });
+    if (signed.error) throw signed.error;
+    if (signed.signerAddress && signed.signerAddress !== caller) {
+      throw new Error("Freighter signed with a different account, so nothing was sent. Select the account shown here and try again.");
+    }
+
+    const signedTx = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
+    const sent = await server.sendTransaction(signedTx);
+    if (sent.status === "TRY_AGAIN_LATER") {
+      throw new Error("The network is busy, so nothing was sent. Try again in a few seconds.");
+    }
+    if (sent.status === "ERROR") {
+      throw new Error(`The network rejected this transaction: ${JSON.stringify(sent.errorResult)}`);
+    }
+
+    report("confirming", sent.hash);
+    let result = await server.getTransaction(sent.hash);
+    const deadline = Date.now() + CONFIRM_TIMEOUT;
+    while (result.status === "NOT_FOUND" && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 1500));
+      result = await server.getTransaction(sent.hash);
+    }
+    if (result.status === "NOT_FOUND") {
+      throw new Error("The network is slow and this payment may still go through. Check Activity before trying again.");
+    }
+    if (result.status !== "SUCCESS") {
+      throw new Error("The transaction failed on the network, so no money moved.");
+    }
+    report("done", sent.hash);
+    return {
+      hash: sent.hash,
+      returnValue: result.returnValue ? scValToNative(result.returnValue) : null,
+    };
   }
-  if (result.status !== "SUCCESS") {
-    throw new Error(`Transaction ${result.status}: ${sent.hash}`);
+
+  async function writeCall(caller, method, ...args) {
+    try {
+      return await submit(caller, method, args);
+    } catch (e) {
+      report("failed");
+      throw friendlyError(e, errors);
+    }
   }
-  return {
-    hash: sent.hash,
-    returnValue: result.returnValue ? scValToNative(result.returnValue) : null,
-  };
+
+  return { readCall, writeCall };
 }

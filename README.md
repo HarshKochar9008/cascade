@@ -76,10 +76,16 @@ One primitive expresses **payroll, subscriptions, vesting, and grants.**
 ## Project layout
 
 ```
-cascade/                 React + Vite dashboard (the Cascade app, v2)
-├── src/contract.js       typed client over the contract + client-side vesting
-├── src/App.jsx           live dashboard, create flow, stream view
-└── src/styles.css        the "flow" design system
+cascade/                 React + Vite app: pools and streams in one place
+├── src/contract.js       wallet-signed calls to both contracts
+├── src/data.js           reads: indexer first, straight from the chain otherwise
+├── src/math.js           client-side vesting and pool rules, for live display
+└── src/*.jsx             landing page, streams, pools, activity, new payment
+server/                  Optional read-only indexer + API (Node, SQLite)
+├── src/indexer.js        follows contract events, re-reads what changed
+├── src/db.js             the index; safe to delete, rebuilt from the chain
+└── src/http.js           JSON API, and serves cascade/dist when it is built
+shared/                  Stellar client, bulk ledger reader, amounts, contract ids
 contracts/stream/        Cascade streaming contract (Rust / Soroban)
 ├── src/lib.rs            create_stream / withdraw / cancel + views
 ├── src/test.rs           10 functional tests (vesting, cliff, cancel, guards)
@@ -106,10 +112,25 @@ stellar contract build --package cascade-stream
 
 ```bash
 cd cascade
-cp .env.example .env     # or use the committed .env (testnet ids)
-npm install
+npm install              # testnet contract ids are built in; .env is optional
 npm run dev              # http://localhost:5173
 ```
+
+### Indexer (optional)
+
+The app works without it by reading the chain directly. The indexer makes loading
+independent of how many payments exist, and keeps activity older than the roughly
+7 days that Stellar RPC retains. It holds no keys and cannot move funds.
+
+```bash
+cd server
+npm install
+npm start                # http://localhost:8787, proxied by the app's dev server
+npm test
+```
+
+To serve everything from one process, build the app with `VITE_API_URL= npm run build`
+in `cascade/`, then open the indexer's address.
 
 Connect [Freighter](https://www.freighter.app/) on **Testnet**, open a stream,
 and watch it flow. Fresh wallet? The app funds it from Friendbot in one click.

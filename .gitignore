@@ -15,3 +15,5 @@ dist
 frontend/.env
 .stellar
 cascade/.env
+server/.env
+server/data/

@@ -7,5 +7,4 @@ export const NETWORK_PASSPHRASE =
   import.meta.env.VITE_NETWORK_PASSPHRASE ||
   "Test SDF Network ; September 2015";
 
-// XLM has 7 decimals. Amounts on-chain are in stroops (1 XLM = 10^7 stroops).
-export const DECIMALS = 7;
+export { DECIMALS } from "./amounts.js";
