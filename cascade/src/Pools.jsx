@@ -18,7 +18,7 @@ const STATUS = {
   stopped: () => "Every backer has left",
 };
 
-export function PoolCard({ p, me, busy, onContribute, onSettle, onRefund, onClaim, onLeave, onOpen, onShare }) {
+export function PoolCard({ p, me, busy, onContribute, onSettle, onRefund, onClaim, onLeave, onOpen, onShare, readOnly }) {
   const now = useNow();
   const status = poolStatus(p, now);
   const left = BigInt(p.target) - BigInt(p.total);
@@ -59,7 +59,7 @@ export function PoolCard({ p, me, busy, onContribute, onSettle, onRefund, onClai
         {status === "streaming" && <span>{poolRatePerDay(p).toLocaleString("en-US", { maximumFractionDigits: 2 })} {unit} a day</span>}
         {mine > 0n && <span>You put in {money(mine, unit)}</span>}
       </p>
-      <footer>
+      {!readOnly && <footer>
         {status === "open" && (
           <form className="chip-in" onSubmit={(e) => { e.preventDefault(); onContribute(p, amount); }}>
             <input aria-label={`Amount in ${unit}`} type="number" min="0.0000001" step="any" required
@@ -79,7 +79,7 @@ export function PoolCard({ p, me, busy, onContribute, onSettle, onRefund, onClai
           <button className="btn lime" disabled={busy} onClick={() => onRefund(p)}>Take back {money(mine, unit)}</button>
         )}
         <CopyLink onCopy={() => onShare("pool", p.id)} />
-      </footer>
+      </footer>}
     </article>
   );
 }

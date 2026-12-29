@@ -4,7 +4,7 @@ import { friendlyError, POOL_ERRORS, STREAM_ERRORS } from "../../shared/errors.j
 
 const text = (e, map) => friendlyError(e, map).message;
 
-test("Freighter's error objects become readable text", () => {
+test("Varial's error objects become readable text", () => {
   assert.match(text({ code: -4, message: "The user rejected this request." }), /declined/);
   assert.equal(text({ code: -1, message: "Wallet is locked" }), "Wallet is locked");
   assert.ok(!text({}).includes("[object"));

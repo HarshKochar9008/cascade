@@ -31,11 +31,11 @@ const KNOWN = [
   [/account entry is missing|account missing/i, "The receiving wallet isn't active on testnet yet. It needs some test XLM first."],
   [/balance is not sufficient|not sufficient to spend|Error\(Contract, #10\)|txInsufficientBalance|tx_insufficient_balance/i, "This wallet doesn't have enough XLM or USDC for that. Some XLM always has to stay in it as Stellar's minimum balance."],
   [/account not found/i, "This wallet has no test XLM yet. Get some from the wallet menu first."],
-  [/user (rejected|declined)|declined access/i, "You declined the request in Freighter. Nothing was sent."],
+  [/user (rejected|declined)|declined access/i, "You declined the request in your wallet. Nothing was sent."],
   [/failed to fetch|network ?error|load failed|timeout of/i, "Couldn't reach the Stellar network. Check your connection and try again."],
 ];
 
-// Freighter reports errors as { code, message } objects, not Error instances.
+// Varial reports errors as { code, message } objects, not Error instances.
 export function errorText(e) {
   if (typeof e === "string") return e;
   return e?.message || "Something went wrong. Try again.";

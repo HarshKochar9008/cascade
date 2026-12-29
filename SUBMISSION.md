@@ -14,7 +14,7 @@ contract holds the money, so nobody has to.
 ## Links
 
 - Live app: https://cascade-stellar.vercel.app/
-- Demo, no wallet needed: https://cascade-stellar.vercel.app/?demo=1&view=pools
+- Real transactions, no wallet needed: https://cascade-stellar.vercel.app/?view=try
 - Source code: https://github.com/HarshKochar9008/cascade
 
 ## Images
@@ -25,7 +25,7 @@ contract holds the money, so nobody has to.
 
 ## Tags
 
-Stellar, Soroban, Rust, USDC, Payments, DeFi, React, Freighter
+Stellar, Soroban, Rust, USDC, Payments, DeFi, React, Varial
 
 ## Description
 
@@ -71,18 +71,19 @@ All of them work in **XLM or USDC**, so a salary or a shared bill can hold a ste
 
 ### Try it in a minute
 
-1. Open the [demo](https://cascade-stellar.vercel.app/?demo=1) to look around with
-   sample data.
-2. For real testnet payments, install [Freighter](https://www.freighter.app/),
-   switch it to Testnet and connect. The app can fund a new wallet with test XLM.
+1. Open the [walkthrough](https://cascade-stellar.vercel.app/?view=try). It needs no
+   wallet: it makes three throwaway testnet accounts, then you open a pool, fill it,
+   leave it and pay the recipient. Every step has a receipt on Stellar.
+2. To use your own wallet, install [Varial](https://varialwallet.com/) (formerly
+   Freighter), switch it to Testnet and connect. The app can fund a new wallet with test XLM.
 3. Open a pool or a stream, then share its link.
 4. To pay in USDC, choose "Add USDC to this wallet" in the wallet menu and get free
    test USDC from [Circle's faucet](https://faucet.circle.com/).
 
-**If Freighter shows a warning:** it may say this site was flagged as malicious. It
+**If your wallet shows a warning:** it may say this site was flagged as malicious. It
 gives no reason, and we believe it is a false positive: the source is public and the
-app only uses testnet. The demo needs no wallet. For real payments, use a new
-Freighter wallet that holds nothing else, or run the app from the source code.
+app only uses testnet. The walkthrough needs no wallet. Otherwise, use a new
+wallet that holds nothing else, or run the app from the source code.
 
 ### Proof on Stellar testnet
 
@@ -107,7 +108,7 @@ Contracts:
 ### How it's built
 
 - **Contracts:** two Soroban contracts in Rust, one for pools and one for streams.
-- **App:** React and Vite, with Freighter for signing.
+- **App:** React and Vite, with Varial for signing.
 - **Indexer:** a small read-only Node service that follows contract events so the
   app loads quickly. It holds no keys and cannot move funds. If it is down, the
   app reads the chain directly.
@@ -116,7 +117,7 @@ Contracts:
 
 58 contract tests, including attacks on both contracts: signing as someone else,
 withdrawing twice, draining another pool or stream, overflow, and a malicious token that calls
-back into the contract. The app and indexer have 24 more.
+back into the contract. The app and indexer have 28 more.
 
 Streaming pools keep two running totals instead of looping over backers, so a call
 costs the same for two backers or two thousand. Rounding always leaves the pool able

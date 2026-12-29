@@ -4,7 +4,7 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react()],
   // ../shared has no node_modules; resolve its imports from this app.
-  resolve: { dedupe: ["@stellar/stellar-sdk", "@stellar/freighter-api"] },
+  resolve: { dedupe: ["@stellar/stellar-sdk", "@stellar/varial-sdk"] },
   server: {
     port: 5173,
     fs: { allow: [".", "../shared"] },

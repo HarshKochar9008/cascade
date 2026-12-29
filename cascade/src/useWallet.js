@@ -3,12 +3,12 @@ import { connectWallet, getBalance, readWallet } from "./contract.js";
 
 const POLL_MS = 2500;
 const BALANCE_MS = 20_000;
-// Freighter can't be told to forget a site, so remember a disconnect ourselves.
+// Varial can't be told to forget a site, so remember a disconnect ourselves.
 const OFF_KEY = "cascade:disconnected";
 
 const isOff = () => localStorage.getItem(OFF_KEY) === "1";
 
-// Follows Freighter: account and network changes made in the extension show up
+// Follows Varial: account and network changes made in the extension show up
 // here within a few seconds, without a reload.
 export function useWallet() {
   const [address, setAddress] = useState(null);
@@ -67,7 +67,7 @@ export function useWallet() {
     setConnecting(true);
     try {
       const next = await connectWallet();
-      if (!next) throw new Error("Freighter didn't share an account. Unlock it and try again.");
+      if (!next) throw new Error("Varial didn't share an account. Unlock it and try again.");
       localStorage.removeItem(OFF_KEY);
       misses.current = 0;
       use(next);

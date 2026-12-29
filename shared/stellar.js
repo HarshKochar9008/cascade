@@ -1,5 +1,6 @@
 // Soroban client plumbing for the app.
-// Reads use simulation; writes are signed with Freighter and submitted via RPC.
+// Reads use simulation; writes are signed with Varial (formerly Freighter) or a
+// practice account, and submitted via RPC.
 import {
   rpc,
   TransactionBuilder,
@@ -19,7 +20,7 @@ import {
   getAddress,
   getNetworkDetails,
   signTransaction,
-} from "@stellar/freighter-api";
+} from "@stellar/varial-sdk";
 import { errorText, friendlyError } from "./errors.js";
 import { RPC_URL, NETWORK_PASSPHRASE, USDC } from "./network.js";
 
@@ -39,7 +40,7 @@ export const str = (s) => nativeToScVal(String(s), { type: "string" });
 // ---- wallet ----
 export async function connectWallet() {
   if (!(await isConnected()).isConnected) {
-    throw new Error("Freighter not detected. Install the extension.");
+    throw new Error("Varial not detected. Install the extension.");
   }
   const access = await requestAccess();
   if (access.error) throw friendlyError(access.error);
@@ -55,7 +56,7 @@ export async function getConnectedAddress() {
   }
 }
 
-// The account and network selected in Freighter right now. `address` is null when
+// The account and network selected in Varial right now. `address` is null when
 // the wallet is locked or its current account hasn't approved this site.
 export async function readWallet() {
   if (!(await isConnected()).isConnected) return { address: null, rightNetwork: true };
@@ -66,16 +67,26 @@ export async function readWallet() {
   };
 }
 
-// Freighter signs with whichever account is selected, whatever we ask for, so
+// Varial signs with whichever account is selected, whatever we ask for, so
 // make sure it is still the one the transaction was built for.
 async function assertWallet(caller) {
   const { address, rightNetwork } = await readWallet();
   if (!rightNetwork) {
-    throw new Error(`Freighter is on a different network. Switch it to ${IS_TESTNET ? "Testnet" : "the app's network"} and try again.`);
+    throw new Error(`Varial is on a different network. Switch it to ${IS_TESTNET ? "Testnet" : "the app's network"} and try again.`);
   }
   if (address !== caller) {
-    throw new Error("Freighter is using a different account, or is locked. Select the account shown here and try again.");
+    throw new Error("Varial is using a different account, or is locked. Select the account shown here and try again.");
   }
+}
+
+// ---- practice accounts ----
+// Throwaway testnet keys, held in memory only and gone when the page closes.
+const practiceKeys = new Map();
+export function newPracticeAccount() {
+  if (!IS_TESTNET) throw new Error("Practice accounts are only available on testnet.");
+  const pair = Keypair.random();
+  practiceKeys.set(pair.publicKey(), pair);
+  return pair.publicKey();
 }
 
 // ---- transaction progress ----
@@ -147,13 +158,14 @@ export async function fundTestnetAccount(address) {
   return true;
 }
 
-const SIGNING_WINDOW = 180; // seconds, including the time to approve in Freighter
+const SIGNING_WINDOW = 180; // seconds, including the time to approve in the wallet
 const CONFIRM_TIMEOUT = 60_000;
 
 // Builds, signs and submits one operation, reporting progress along the way.
 async function submit(caller, operation, prepare) {
   report("preparing");
-  await assertWallet(caller);
+  const practiceKey = practiceKeys.get(caller);
+  if (!practiceKey) await assertWallet(caller);
   const account = await server.getAccount(caller);
   const tx = new TransactionBuilder(account, {
     fee: BASE_FEE,
@@ -164,6 +176,10 @@ async function submit(caller, operation, prepare) {
     .build();
 
   const prepared = await prepare(tx);
+  if (practiceKey) {
+    prepared.sign(practiceKey);
+    return send(prepared);
+  }
   report("signing");
   const signed = await signTransaction(prepared.toXDR(), {
     networkPassphrase: NETWORK_PASSPHRASE,
@@ -171,10 +187,13 @@ async function submit(caller, operation, prepare) {
   });
   if (signed.error) throw signed.error;
   if (signed.signerAddress && signed.signerAddress !== caller) {
-    throw new Error("Freighter signed with a different account, so nothing was sent. Select the account shown here and try again.");
+    throw new Error("Varial signed with a different account, so nothing was sent. Select the account shown here and try again.");
   }
 
-  const signedTx = TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE);
+  return send(TransactionBuilder.fromXDR(signed.signedTxXdr, NETWORK_PASSPHRASE));
+}
+
+async function send(signedTx) {
   const sent = await server.sendTransaction(signedTx);
   if (sent.status === "TRY_AGAIN_LATER") {
     throw new Error("The network is busy, so nothing was sent. Try again in a few seconds.");
@@ -196,7 +215,8 @@ async function submit(caller, operation, prepare) {
   if (result.status !== "SUCCESS") {
     // Usually a clash: the transaction is tied to the state it was built on, such
     // as the next free pool number, and someone else changed that first.
-    throw new Error("That didn't go through, and no money moved. Someone else probably acted at the same moment. Try again.");
+    const failed = new Error("That didn't go through, and no money moved. Someone else probably acted at the same moment. Try again.");
+    throw Object.assign(failed, { clash: true });
   }
   report("done", sent.hash);
   return {

@@ -81,7 +81,7 @@ export default function Landing({ go, address, onConnect, onDemo }) {
           </h1>
           <div className="hero-act">
             <p>Collect from a group, pay someone by the second, or do both at once. A Stellar contract holds the funds, so nobody has to.</p>
-            <button className="btn lime" onClick={() => go({ view: "streams" })}>Get started</button>
+            <button className="btn lime" onClick={() => go({ view: "try" })}>Try it, no wallet</button>
           </div>
           <hr />
           <div className="hero-foot">
@@ -136,7 +136,8 @@ export default function Landing({ go, address, onConnect, onDemo }) {
           <h2>The contract holds the money. <b>We can’t touch it.</b></h2>
           <p>The rules are enforced on-chain and the code is public. Cascade runs on Stellar testnet, so everything here uses free test XLM and USDC.</p>
           <div className="actions">
-            <button className="btn lime" onClick={onDemo}>Try it with sample data</button>
+            <button className="btn lime" onClick={() => go({ view: "try" })}>Try it without a wallet</button>
+            <button className="btn line" onClick={onDemo}>See sample data</button>
             <a className="btn line" href={REPO} target="_blank" rel="noreferrer">Read the code</a>
           </div>
         </div>

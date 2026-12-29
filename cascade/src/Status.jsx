@@ -4,7 +4,7 @@ import { CheckIcon } from "./icons.jsx";
 const ORDER = ["preparing", "signing", "confirming"];
 const STAGES = {
   preparing: "Preparing your transaction…",
-  signing: "Approve it in Freighter",
+  signing: "Approve it in Varial",
   confirming: "Confirming on Stellar…",
 };
 

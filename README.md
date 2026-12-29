@@ -18,14 +18,18 @@ Three ways to move money, all held by smart contracts instead of a middleman:
 All of them work in **XLM or USDC**.
 
 🌐 **[Try it live →](https://cascade-stellar.vercel.app/)**
-· **[Explore the demo (no wallet) →](https://cascade-stellar.vercel.app/?demo=1&view=pools)**
-(Stellar testnet · [Freighter](https://www.freighter.app/) for real payments)
+· **[Try the real contract, no wallet →](https://cascade-stellar.vercel.app/?view=try)**
+(Stellar testnet · [Varial](https://varialwallet.com/), formerly Freighter, to use your own wallet)
 
-> **For judges:** Freighter may warn that this site was flagged as malicious. It
-> gives no reason, and we believe it is a false positive: the full source is in
-> this repo and the app only uses testnet. The demo link needs no wallet. To try
-> real payments, use a new Freighter wallet that holds nothing else, or run the
-> app yourself with the steps in [How to run](#how-to-run).
+> **For judges:** the [walkthrough](https://cascade-stellar.vercel.app/?view=try)
+> takes about a minute and needs no wallet. It makes three throwaway accounts,
+> then opens a pool, fills it, leaves it and pays the recipient, with a receipt
+> for every transaction. To run it from source: `npm start`.
+>
+> If you connect a wallet instead, it may warn that this site was flagged as
+> malicious. It gives no reason, and we believe it is a false positive: the full
+> source is in this repo and the app only uses testnet. Use a new wallet that
+> holds nothing else.
 
 > Built for **Stellar Hacks: Full Orbit**. Soroban smart contract + a live React
 > dashboard, on Stellar testnet.
@@ -160,6 +164,16 @@ contracts/pool/          Pool contract, first released as v1
 
 ## How to run
 
+You need [Node](https://nodejs.org) 24 or newer. From the repo's main folder:
+
+```bash
+npm start                # installs the app and opens http://localhost:5173
+```
+
+No wallet, `.env` or Rust needed: the app uses the contracts already on testnet.
+Choose **Try it, no wallet** to use them right away. `npm test` runs the app and
+indexer tests.
+
 ### Contracts
 
 ```bash
@@ -192,7 +206,7 @@ npm test
 To serve everything from one process, build the app with `VITE_API_URL= npm run build`
 in `cascade/`, then open the indexer's address.
 
-Connect [Freighter](https://www.freighter.app/) on **Testnet**, open a stream,
+Connect [Varial](https://varialwallet.com/) on **Testnet**, open a stream,
 and watch it flow. Fresh wallet? The app funds it from Friendbot in one click.
 
 To pay in USDC, choose **Add USDC to this wallet** in the wallet menu, then get

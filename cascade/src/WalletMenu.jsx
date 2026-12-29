@@ -27,7 +27,7 @@ export default function WalletMenu({ wallet, busy, onCopy, onFund, onUsdc, onDis
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
-  // A switch made in Freighter has arrived.
+  // A switch made in Varial has arrived.
   useEffect(() => setTip(null), [address, rightNetwork]);
 
   const toggle = (name) => () => setTip(tip === name ? null : name);
@@ -44,10 +44,10 @@ export default function WalletMenu({ wallet, busy, onCopy, onFund, onUsdc, onDis
             <strong>{balance === undefined ? "Checking balance…" : balance === null ? "0 XLM" : xlm(balance.total)}</strong>
             <p>{balance ? `${xlm(balance.spendable)} available to use` : balance === null ? "Not active on testnet yet" : ""}</p>
             {balance && balance.usdc !== null && <strong>{money(balance.usdc, "USDC")}</strong>}
-            <p className={rightNetwork ? "" : "bad-text"}>{rightNetwork ? "Stellar testnet" : "Freighter is on the wrong network"}</p>
+            <p className={rightNetwork ? "" : "bad-text"}>{rightNetwork ? "Stellar testnet" : "Varial is on the wrong network"}</p>
           </div>
           {!rightNetwork && <button aria-expanded={tip === "network"} onClick={toggle("network")}><NetworkIcon />Switch to Testnet</button>}
-          {tip === "network" && <p className="menu-tip">Websites can’t change this for you. Open Freighter from your browser’s toolbar, open its network menu and pick Test Net. This page follows within a few seconds.</p>}
+          {tip === "network" && <p className="menu-tip">Websites can’t change this for you. Open Varial from your browser’s toolbar, open its network menu and pick Test Net. This page follows within a few seconds.</p>}
           <button onClick={run(onCopy)}><CopyIcon />Copy address</button>
           <a href={`https://stellar.expert/explorer/testnet/account/${address}`} target="_blank" rel="noreferrer" onClick={() => setOpen(false)}><OutIcon />View on explorer</a>
           {(balance === null || (balance && balance.spendable < LOW)) && (
@@ -58,7 +58,7 @@ export default function WalletMenu({ wallet, busy, onCopy, onFund, onUsdc, onDis
             <a href="https://faucet.circle.com/" target="_blank" rel="noreferrer" onClick={onCopy}><DropIcon />Get free test USDC</a>
           )}
           <button aria-expanded={tip === "account"} onClick={toggle("account")}><SwapIcon />Switch account</button>
-          {tip === "account" && <p className="menu-tip">Open Freighter and pick another account. This page follows within a few seconds. If it disconnects, the new account needs your approval: press Connect wallet.</p>}
+          {tip === "account" && <p className="menu-tip">Open Varial and pick another account. This page follows within a few seconds. If it disconnects, the new account needs your approval: press Connect wallet.</p>}
           <button onClick={run(onDisconnect)}><PowerIcon />Disconnect</button>
         </div>
       )}

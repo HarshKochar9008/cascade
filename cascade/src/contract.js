@@ -9,6 +9,7 @@ export {
   connectWallet,
   fundTestnetAccount,
   getBalance,
+  newPracticeAccount,
   onTransaction,
   readWallet,
 } from "../../shared/stellar.js";
