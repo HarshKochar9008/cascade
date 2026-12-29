@@ -9,11 +9,11 @@ import { friendlyError } from "../../shared/errors.js";
 import { Confirm, Status } from "./Status.jsx";
 import WalletMenu from "./WalletMenu.jsx";
 import { unitOf } from "./config.js";
-import { addUsdc, cancel, contribute, fundTestnetAccount, onTransaction, refund, settle, withdraw } from "./contract.js";
+import { addUsdc, cancel, claim, contribute, fundTestnetAccount, leave, onTransaction, refund, settle, withdraw } from "./contract.js";
 import { loadAccount, loadPool, loadStream } from "./data.js";
 import { DEMO_ADDRESS, demoAccount } from "./demo.js";
 import { money } from "./format.js";
-import { nowSec, vestedStroops, withdrawableStroops } from "./math.js";
+import { nowSec, poolClaimable, poolReturn, vestedStroops, withdrawableStroops } from "./math.js";
 import { ActivityIcon, PlusIcon, PoolIcon, StreamIcon, WalletIcon } from "./icons.jsx";
 import { burst, Logo, reducedMotion, Waves } from "./ui.jsx";
 import { useWallet } from "./useWallet.js";
@@ -70,6 +70,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [toast, setToast] = useState(null);
   const [canceling, setCanceling] = useState(null);
+  const [leaving, setLeaving] = useState(null);
   const [version, setVersion] = useState(0);
   const wallet = useWallet();
   const { address, balance, refreshBalance } = wallet;
@@ -231,6 +232,8 @@ export default function App() {
     onCancel: (s) => (demo ? act() : setCanceling(s)),
     onContribute: (p, amount) => act(() => contribute({ caller: address, poolId: p.id, amount }), `Chipped in ${amount} ${unitOf(p.token)}`),
     onSettle: (p) => act(() => settle({ caller: address, poolId: p.id }), "Pool paid out"),
+    onClaim: (p) => act(() => claim({ caller: address, poolId: p.id }), `Collected about ${money(poolClaimable(p, nowSec()), unitOf(p.token))}`),
+    onLeave: (p) => (demo ? act() : setLeaving(p)),
     onRefund: (p) => act(() => refund({ caller: address, poolId: p.id }), `Took back ${money(p.mine, unitOf(p.token))}`),
   };
 
@@ -288,7 +291,7 @@ export default function App() {
     body = <Activity key={me} demo={demo} account={demo ? null : address} version={version} onOpen={(type, id) => (demo ? go({ view: `${type}s`, demo }) : go({ view: type, id }))} />;
   } else if (view === "new") {
     body = (
-      <NewPayment me={me} balance={demo ? undefined : balance} demo={demo} busy={busy} mode={route.mode ?? "stream"} kind={route.kind}
+      <NewPayment me={me} balance={demo ? undefined : balance} demo={demo} busy={busy} mode={route.mode ?? "stream"} kind={route.kind} payout={route.payout}
                   setError={setError} setMode={(mode) => go({ ...route, mode })} onCreate={onCreate} />
     );
   } else if (loading && account.streams.length + account.pools.length === 0) {
@@ -337,6 +340,12 @@ export default function App() {
           <Confirm title={`Cancel ${canceling.title || "this stream"}?`} action="Cancel stream" onClose={() => setCanceling(null)}
                    onConfirm={() => act(() => cancel({ caller: address, streamId: canceling.id }), "Stream canceled")}>
             <p>The recipient keeps about <b>{money(earned, unitOf(canceling.token))}</b> they’ve earned. About <b>{money(BigInt(canceling.deposit) - earned, unitOf(canceling.token))}</b> comes back to you now. This can’t be undone.</p>
+          </Confirm>
+        )}
+        {leaving && (
+          <Confirm title={`Leave ${leaving.title || "this pool"}?`} action="Leave and take it back" keep="Keep backing it" onClose={() => setLeaving(null)}
+                   onConfirm={() => act(() => leave({ caller: address, poolId: leaving.id }), "You left, and your unspent share is back in your wallet")}>
+            <p>About <b>{money(poolReturn(leaving, nowSec()), unitOf(leaving.token))}</b> of your <b>{money(leaving.mine, unitOf(leaving.token))}</b> comes back to you now. The rest has already been earned. Other backers aren’t affected.</p>
           </Confirm>
         )}
       </main>

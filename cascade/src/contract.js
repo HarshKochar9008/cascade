@@ -12,7 +12,7 @@ export {
   onTransaction,
   readWallet,
 } from "../../shared/stellar.js";
-export const { createPool, contribute, settle, refund } = createPoolClient(POOL_CONTRACT_ID);
+export const { createPool, contribute, settle, refund, claim, leave } = createPoolClient(POOL_CONTRACT_ID);
 
 const { writeCall } = contractClient(STREAM_CONTRACT_ID, STREAM_ERRORS);
 

@@ -45,7 +45,46 @@ export function streamProgress(s, now) {
   return Math.min(1, Math.max(0, p)) * 100;
 }
 
+const poolElapsed = (p, t) => Math.min(p.stream_secs, Math.max(0, t - p.started_at));
+
+// What a pool that pays by the second has earned its recipient, claimed or not.
+export function poolEarned(p, now) {
+  if (!p.started_at) return 0n;
+  return BigInt(p.kept) + (BigInt(p.active) * BigInt(Math.floor(poolElapsed(p, now)))) / BigInt(p.stream_secs);
+}
+
+export const poolClaimable = (p, now) => {
+  const v = poolEarned(p, now) - BigInt(p.claimed);
+  return v > 0n ? v : 0n;
+};
+
+// The same as a sub-second Number, for the ticking counters.
+export const poolEarnedLive = (p, now) =>
+  (p.started_at ? stroopsToNum(p.kept) + (stroopsToNum(p.active) * poolElapsed(p, now)) / p.stream_secs : 0);
+
+export const poolClaimableLive = (p, now) => Math.max(0, poolEarnedLive(p, now) - stroopsToNum(p.claimed));
+
+export const poolRatePerDay = (p) => (stroopsToNum(p.active) / Math.max(1, p.stream_secs)) * 86400;
+
+// How much of the money raised is still unspent, as a percentage.
+export function poolUnspent(p, now) {
+  const total = stroopsToNum(p.total);
+  return total > 0 ? (stroopsToNum(p.active) * (1 - poolElapsed(p, now) / p.stream_secs) * 100) / total : 0;
+}
+
+// What a backer gets back by leaving now. Rounds against them, like the contract.
+export function poolReturn(p, now) {
+  const mine = BigInt(p.mine ?? 0);
+  if (!p.started_at) return 0n;
+  const secs = BigInt(p.stream_secs);
+  return mine - (mine * BigInt(Math.floor(poolElapsed(p, now))) + secs - 1n) / secs;
+}
+
 export function poolStatus(p, now) {
+  if (p.started_at) {
+    if (BigInt(p.active) === 0n) return "stopped";
+    return now >= p.started_at + p.stream_secs ? "finished" : "streaming";
+  }
   if (p.settled) return "settled";
   if (BigInt(p.total) >= BigInt(p.target)) return "funded";
   return now >= p.deadline ? "missed" : "open";

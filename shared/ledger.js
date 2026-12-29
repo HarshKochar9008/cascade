@@ -38,6 +38,11 @@ function toPool(id, p) {
     deadline: Number(p.deadline),
     total: p.total.toString(),
     settled: p.settled,
+    stream_secs: Number(p.stream_secs),
+    started_at: Number(p.started_at),
+    active: p.active.toString(),
+    kept: p.kept.toString(),
+    claimed: p.claimed.toString(),
   };
 }
 

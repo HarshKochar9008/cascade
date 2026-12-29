@@ -72,6 +72,7 @@ fn new_pool(
         &String::from_str(&w.env, "pool"),
         &target,
         &deadline,
+        &0,
     )
 }
 
@@ -102,6 +103,7 @@ fn contribute_requires_from_auth() {
                     String::from_str(&w.env, "pool"),
                     100i128,
                     1_000u64,
+                    0u64,
                 )
                     .into_val(&w.env),
                 sub_invokes: &[],
@@ -114,6 +116,7 @@ fn contribute_requires_from_auth() {
             &String::from_str(&w.env, "pool"),
             &100,
             &1_000,
+            &0,
         );
 
     // Now attempt to contribute with NO auth provided for `alice`.
@@ -136,6 +139,7 @@ fn create_pool_requires_organizer_auth() {
         &String::from_str(&w.env, "pool"),
         &100,
         &1_000,
+        &0,
     );
     assert!(res.is_err(), "create_pool must fail without organizer auth");
 }
@@ -502,6 +506,7 @@ fn reentrant_token_attack_is_rejected() {
         &String::from_str(&env, "trap"),
         &100,
         &1_000,
+        &0,
     );
     evil.arm(&cascade_addr, &pool_id, &attacker);
 

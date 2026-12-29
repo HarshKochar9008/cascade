@@ -9,6 +9,10 @@ export const POOL_ERRORS = {
   7: "Enter an amount above zero.",
   8: "You have nothing to take back from this pool.",
   9: "The deadline has to be in the future.",
+  10: "This pool pays by the second, so there's no single payout.",
+  11: "This pool isn't paying by the second.",
+  12: "There's nothing to collect yet.",
+  13: "You have nothing left to take back from this pool.",
 };
 
 export const STREAM_ERRORS = {

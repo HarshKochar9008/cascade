@@ -11,6 +11,22 @@
 //!      recipient. Permissionless so anyone can trigger the payout.
 //!   4. `refund`      — if the deadline passes without the target being met,
 //!      each contributor can pull their own money back.
+//!
+//! A pool opened with `stream_secs > 0` pays by the second instead of all at
+//! once. The contribution that meets the target starts it, and from then on:
+//!   * `claim` — pay the recipient everything earned so far. Permissionless.
+//!   * `leave` — a backer takes back their own unspent share and stops funding
+//!     the recipient. Nobody votes, and nobody else's money is affected.
+//!
+//! Every contribution `c` behaves as its own stream: after `e` of `d` seconds
+//! `c * e / d` of it belongs to the recipient. Summing those shares only needs
+//! two running totals (`active` and `kept`), so the cost of every call is the
+//! same whether a pool has two backers or two thousand.
+//!
+//! Solvency invariant: a streaming pool holds `active + kept - claimed`, which
+//! always covers what is claimable plus what every remaining backer could take
+//! back. Rounding goes against the backer who leaves, by at most one unit, so
+//! the recipient's earnings never go down.
 
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token,
@@ -57,8 +73,19 @@ pub struct Pool {
     pub deadline: u64,
     /// Total contributed so far.
     pub total: i128,
-    /// True once funds have been paid out to the recipient.
+    /// True once funds have been paid out to the recipient in one go. Always
+    /// false for a streaming pool.
     pub settled: bool,
+    /// How long the payout takes once the target is met. 0 pays all at once.
+    pub stream_secs: u64,
+    /// When the payout started streaming (0 until then).
+    pub started_at: u64,
+    /// Contributions of the backers still funding the stream.
+    pub active: i128,
+    /// What backers who left had already paid the recipient by then.
+    pub kept: i128,
+    /// How much the recipient has been paid from the stream so far.
+    pub claimed: i128,
 }
 
 #[contracterror]
@@ -74,6 +101,13 @@ pub enum Error {
     InvalidAmount = 7,
     NothingToRefund = 8,
     InvalidDeadline = 9,
+    /// `settle` on a streaming pool: it pays through `claim` instead.
+    PaysOverTime = 10,
+    /// `claim` or `leave` on a pool that isn't streaming.
+    NotStreaming = 11,
+    NothingToClaim = 12,
+    /// `leave` with no share left to take back.
+    NothingToTakeBack = 13,
 }
 
 /// Emitted when a pool is opened.
@@ -112,12 +146,46 @@ pub struct Refunded {
     pub amount: i128,
 }
 
+/// Emitted when a streaming pool meets its target and starts paying.
+#[contractevent]
+pub struct Started {
+    #[topic]
+    pub pool_id: u32,
+    pub total: i128,
+    pub started_at: u64,
+}
+
+/// Emitted when the recipient is paid what a streaming pool has earned them.
+#[contractevent]
+pub struct Claimed {
+    #[topic]
+    pub pool_id: u32,
+    #[topic]
+    pub recipient: Address,
+    pub amount: i128,
+}
+
+/// Emitted when a backer leaves a streaming pool.
+#[contractevent]
+pub struct Left {
+    #[topic]
+    pub pool_id: u32,
+    #[topic]
+    pub from: Address,
+    /// Unspent share returned to the backer.
+    pub amount: i128,
+    /// What their contribution had already paid the recipient.
+    pub kept: i128,
+}
+
 #[contract]
 pub struct CascadePool;
 
 #[contractimpl]
 impl CascadePool {
     /// Open a new pool. `organizer` must authorize. Returns the new pool id.
+    /// `stream_secs` is how long the payout takes: 0 pays it all at once.
+    #[allow(clippy::too_many_arguments)]
     pub fn create_pool(
         env: Env,
         organizer: Address,
@@ -126,6 +194,7 @@ impl CascadePool {
         title: String,
         target: i128,
         deadline: u64,
+        stream_secs: u64,
     ) -> u32 {
         organizer.require_auth();
 
@@ -151,6 +220,11 @@ impl CascadePool {
             deadline,
             total: 0,
             settled: false,
+            stream_secs,
+            started_at: 0,
+            active: 0,
+            kept: 0,
+            claimed: 0,
         };
 
         env.storage().persistent().set(&DataKey::Pool(id), &pool);
@@ -193,6 +267,11 @@ impl CascadePool {
         env.storage().persistent().set(&key, &(prev + amount));
 
         pool.total += amount;
+        let starts = pool.stream_secs > 0 && pool.total >= pool.target;
+        if starts {
+            pool.started_at = env.ledger().timestamp();
+            pool.active = pool.total;
+        }
         env.storage()
             .persistent()
             .set(&DataKey::Pool(pool_id), &pool);
@@ -212,12 +291,23 @@ impl CascadePool {
             amount,
         }
         .publish(&env);
+        if starts {
+            Started {
+                pool_id,
+                total: pool.total,
+                started_at: pool.started_at,
+            }
+            .publish(&env);
+        }
     }
 
     /// Pay the full balance to the recipient. Permissionless, but only allowed
-    /// once the target has been reached.
+    /// once the target has been reached, and not for streaming pools.
     pub fn settle(env: Env, pool_id: u32) {
         let mut pool = Self::load(&env, pool_id);
+        if pool.stream_secs > 0 {
+            panic_with_error!(&env, Error::PaysOverTime);
+        }
         if pool.settled {
             panic_with_error!(&env, Error::AlreadySettled);
         }
@@ -288,6 +378,84 @@ impl CascadePool {
         .publish(&env);
     }
 
+    /// Pay the recipient everything a streaming pool has earned them so far.
+    /// Permissionless, like `settle`: the money can only go to the recipient.
+    pub fn claim(env: Env, pool_id: u32) {
+        let mut pool = Self::load(&env, pool_id);
+        if pool.started_at == 0 {
+            panic_with_error!(&env, Error::NotStreaming);
+        }
+        let amount = Self::earned_of(&env, &pool) - pool.claimed;
+        if amount <= 0 {
+            panic_with_error!(&env, Error::NothingToClaim);
+        }
+
+        // Effects before interaction, as everywhere else.
+        pool.claimed += amount;
+        env.storage()
+            .persistent()
+            .set(&DataKey::Pool(pool_id), &pool);
+
+        token::Client::new(&env, &pool.token).transfer(
+            &env.current_contract_address(),
+            &pool.recipient,
+            &amount,
+        );
+
+        Claimed {
+            pool_id,
+            recipient: pool.recipient,
+            amount,
+        }
+        .publish(&env);
+    }
+
+    /// Stop backing a streaming pool. `from` gets back the part of their own
+    /// contribution that hasn't reached the recipient yet; the recipient keeps
+    /// the rest, and every other backer's money keeps flowing.
+    pub fn leave(env: Env, pool_id: u32, from: Address) {
+        from.require_auth();
+
+        let mut pool = Self::load(&env, pool_id);
+        if pool.started_at == 0 {
+            panic_with_error!(&env, Error::NotStreaming);
+        }
+        let key = DataKey::Contribution(pool_id, from.clone());
+        let contributed: i128 = env.storage().persistent().get(&key).unwrap_or(0);
+
+        // Round what they already paid UP. `earned_of` rounds the group's total
+        // down, so rounding this down too could take back a unit the recipient
+        // has already claimed and leave the pool short.
+        let (elapsed, duration) = Self::progress(&env, &pool);
+        let kept = (contributed * elapsed + duration - 1) / duration;
+        let amount = contributed - kept;
+        if amount <= 0 {
+            panic_with_error!(&env, Error::NothingToTakeBack);
+        }
+
+        env.storage().persistent().set(&key, &0i128);
+        pool.active -= contributed;
+        pool.kept += kept;
+        env.storage()
+            .persistent()
+            .set(&DataKey::Pool(pool_id), &pool);
+        Self::bump_contribution(&env, pool_id, &from);
+
+        token::Client::new(&env, &pool.token).transfer(
+            &env.current_contract_address(),
+            &from,
+            &amount,
+        );
+
+        Left {
+            pool_id,
+            from,
+            amount,
+            kept,
+        }
+        .publish(&env);
+    }
+
     // ---- read-only views ----
 
     pub fn get_pool(env: Env, pool_id: u32) -> Pool {
@@ -305,6 +473,15 @@ impl CascadePool {
         amount
     }
 
+    /// What a streaming pool would pay its recipient right now.
+    pub fn claimable(env: Env, pool_id: u32) -> i128 {
+        let pool = Self::load(&env, pool_id);
+        if pool.started_at == 0 {
+            return 0;
+        }
+        Self::earned_of(&env, &pool) - pool.claimed
+    }
+
     pub fn pool_count(env: Env) -> u32 {
         env.storage()
             .instance()
@@ -313,6 +490,21 @@ impl CascadePool {
     }
 
     // ---- internal ----
+
+    /// Seconds streamed so far and in total. Only for a pool that has started.
+    fn progress(env: &Env, pool: &Pool) -> (i128, i128) {
+        let elapsed = env.ledger().timestamp() - pool.started_at;
+        (
+            elapsed.min(pool.stream_secs) as i128,
+            pool.stream_secs as i128,
+        )
+    }
+
+    /// Everything the recipient has earned from a stream, claimed or not.
+    fn earned_of(env: &Env, pool: &Pool) -> i128 {
+        let (elapsed, duration) = Self::progress(env, pool);
+        pool.kept + pool.active * elapsed / duration
+    }
 
     /// Load a pool, keeping its storage (and the instance) alive on access.
     fn load(env: &Env, pool_id: u32) -> Pool {
@@ -352,3 +544,6 @@ mod test;
 
 #[cfg(test)]
 mod security;
+
+#[cfg(test)]
+mod streaming;

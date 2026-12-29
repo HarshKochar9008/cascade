@@ -63,6 +63,7 @@ fn open_pool(s: &Setup, target: i128, deadline: u64) -> u32 {
         &String::from_str(&s.env, "Group gift"),
         &target,
         &deadline,
+        &0,
     )
 }
 
@@ -234,6 +235,7 @@ fn bad_pool_settings_are_rejected() {
             &title,
             &target,
             &deadline,
+            &0,
         );
         assert_eq!(result.err().unwrap().unwrap(), expected.into());
     }
@@ -330,7 +332,7 @@ fn organizer_can_collect_for_themselves() {
     let title = String::from_str(&s.env, "Rent");
     let pool_id = s
         .contract
-        .create_pool(&s.alice, &s.alice, &s.token, &title, &300, &1_000);
+        .create_pool(&s.alice, &s.alice, &s.token, &title, &300, &1_000, &0);
     s.contract.contribute(&pool_id, &s.alice, &100);
     s.contract.contribute(&pool_id, &s.bob, &200);
     s.contract.settle(&pool_id);

@@ -40,7 +40,7 @@ export function createIndexer({ db, reader, server, contracts, pollMs, log = con
       const ids = (source) =>
         unique(page.events.filter((e) => e.source === source).map((e) => e.refId));
       const contributors = new Map(page.events
-        .filter((e) => e.type === "contributed" || e.type === "refunded")
+        .filter((e) => ["contributed", "refunded", "left"].includes(e.type))
         .map((e) => [`${e.refId}:${e.actor}`, { poolId: e.refId, address: e.actor }]));
       const [streams, pools, contributions] = await Promise.all([
         reader.read("stream", ids("stream")),

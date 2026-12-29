@@ -12,6 +12,7 @@ export function createPoolClient(contractId) {
     title,
     target,
     deadlineUnix,
+    streamSecs = 0,
   }) {
     const { returnValue } = await writeCall(
       organizer,
@@ -22,6 +23,7 @@ export function createPoolClient(contractId) {
       str(title),
       i128(toStroops(target)),
       u64(deadlineUnix),
+      u64(streamSecs),
     );
     return Number(returnValue); // pool id
   }
@@ -42,6 +44,14 @@ export function createPoolClient(contractId) {
 
   async function refund({ caller, poolId }) {
     return writeCall(caller, "refund", u32(poolId), addr(caller));
+  }
+
+  async function claim({ caller, poolId }) {
+    return writeCall(caller, "claim", u32(poolId));
+  }
+
+  async function leave({ caller, poolId }) {
+    return writeCall(caller, "leave", u32(poolId), addr(caller));
   }
 
   async function getPool({ caller, poolId }) {
@@ -67,5 +77,5 @@ export function createPoolClient(contractId) {
     return Number(n);
   }
 
-  return { createPool, contribute, settle, refund, getPool, getContribution, poolCount };
+  return { createPool, contribute, settle, refund, claim, leave, getPool, getContribution, poolCount };
 }

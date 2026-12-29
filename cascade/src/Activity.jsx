@@ -16,13 +16,17 @@ const VERBS = {
   "pool:contributed": "chipped in",
   "pool:refunded": "took back",
   "pool:settled": "Pool paid out",
+  "pool:started": "Target met, now paying out",
+  "pool:claimed": "collected",
+  "pool:left": "left and took back",
 };
 const ICONS = {
   "stream:created": StreamIcon, "stream:withdrawn": DownIcon, "stream:canceled": StopIcon,
   "pool:created": PoolIcon, "pool:contributed": PlusIcon, "pool:refunded": BackIcon, "pool:settled": CheckIcon,
+  "pool:started": StreamIcon, "pool:claimed": DownIcon, "pool:left": BackIcon,
 };
 // The contract doesn't record who triggered these.
-const NO_ACTOR = new Set(["stream:canceled", "pool:settled"]);
+const NO_ACTOR = new Set(["stream:canceled", "pool:settled", "pool:started"]);
 
 const SOURCES = [["all", "All"], ["pool", "Pools", PoolIcon], ["stream", "Streams", StreamIcon]];
 const SORTS = [["newest", "Newest first"], ["oldest", "Oldest first"], ["largest", "Largest first"], ["smallest", "Smallest first"]];

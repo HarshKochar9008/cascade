@@ -21,7 +21,7 @@ export function Status({ stage, toast }) {
   );
 }
 
-export function Confirm({ title, children, action, onConfirm, onClose }) {
+export function Confirm({ title, children, action, keep = "Keep it running", onConfirm, onClose }) {
   const ref = useRef(null);
   useEffect(() => { ref.current?.showModal(); }, []);
   return (
@@ -30,7 +30,7 @@ export function Confirm({ title, children, action, onConfirm, onClose }) {
       {children}
       <div className="actions">
         <button className="btn lime" onClick={() => { ref.current.close(); onConfirm(); }}>{action}</button>
-        <button className="btn line" onClick={() => ref.current.close()}>Keep it running</button>
+        <button className="btn line" onClick={() => ref.current.close()}>{keep}</button>
       </div>
     </dialog>
   );

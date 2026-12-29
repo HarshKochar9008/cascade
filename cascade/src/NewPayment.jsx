@@ -203,14 +203,17 @@ function StreamForm({ me, balance, kind: initialKind, busy, submit }) {
   );
 }
 
-function PoolForm({ me, busy, submit }) {
+function PoolForm({ me, busy, submit, payout }) {
+  const [flows, setFlows] = useState(payout === "stream");
   const [token, setToken] = useState(TOKEN_ID);
   const unit = unitOf(token);
-  const [form, setForm] = useState({ title: "", recipient: "", target: "10", hours: "48" });
+  const [form, setForm] = useState({ title: "", recipient: "", target: "10", hours: "48", days: "30" });
   const put = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const set = (key) => (e) => put(key, e.target.value);
   const target = parseAmount(form.target);
   const hours = Number(form.hours);
+  const days = Number(form.days);
+  const perDay = Number(form.target) / days;
   const onSubmit = submit("pool", async () => {
     checkAmount(form.target);
     const recipient = checkRecipient(form.recipient);
@@ -221,6 +224,7 @@ function PoolForm({ me, busy, submit }) {
     return createPool({
       organizer: me, recipient, token,
       title: form.title.trim(), target: form.target, deadlineUnix: Math.floor(nowInt() + hours * 3600),
+      streamSecs: flows ? Math.max(1, Math.floor(days * DAY)) : 0,
     });
   });
   return (
@@ -233,21 +237,28 @@ function PoolForm({ me, busy, submit }) {
           <Field label={`Target (${unit})`} type="number" min="0.0000001" step="any" value={form.target} onChange={set("target")} required />
           <Field label="Open for (hours)" type="number" min="1" step="any" value={form.hours} onChange={set("hours")} required />
         </div>
+        <div className="kinds" role="group" aria-label="How it pays out">
+          <button type="button" aria-pressed={!flows} onClick={() => setFlows(false)}><PoolIcon />Pay all at once</button>
+          <button type="button" aria-pressed={flows} onClick={() => setFlows(true)}><StreamIcon />Pay by the second</button>
+        </div>
+        {flows && <Field label="Pays out over (days)" type="number" min="0.01" max="3650" step="any" value={form.days} onChange={set("days")} required
+                         hint="Starts by itself when the target is met." />}
         <button type="submit" className="btn lime big" disabled={busy}>{busy ? "Starting…" : "Start pool"}</button>
       </form>
       <Preview title={form.title.trim() || "Your pool"} rows={[
         ["Target", target === null ? "–" : money(target, unit)],
         ["Pays", isAddress(form.recipient) ? <Person address={form.recipient.trim()} you={form.recipient.trim() === me} /> : "–"],
         ["Closes", hours > 0 && hours < 1e7 ? when(nowInt() + hours * 3600) : "–"],
+        flows && ["They earn", Number.isFinite(perDay) && perDay > 0 ? `${perDay.toLocaleString("en-US", { maximumFractionDigits: 4 })} ${unit} a day` : "–"],
         ["You pay now", "Only a small network fee"],
       ]}>
-        <p>After you start it, you’ll get a link to share. If the target isn’t met in time, everyone can take their money back.</p>
+        <p>After you start it, you’ll get a link to share. If the target isn’t met in time, everyone can take their money back.{flows && " Once it’s paying out, any backer can still leave and take back what hasn’t been paid yet."}</p>
       </Preview>
     </>
   );
 }
 
-export default function NewPayment({ me, balance, demo, mode, kind = 1, busy, setMode, onCreate, setError }) {
+export default function NewPayment({ me, balance, demo, mode, kind = 1, payout, busy, setMode, onCreate, setError }) {
   const submit = (type, create) => (e) => {
     e.preventDefault();
     if (demo) { setError("This is sample data. Leave the demo and connect a wallet to start a payment."); return; }
@@ -260,7 +271,7 @@ export default function NewPayment({ me, balance, demo, mode, kind = 1, busy, se
         <button aria-pressed={mode === "pool"} onClick={() => setMode("pool")}><PoolIcon size={36} /><span><b>Pool</b> collect from a group</span></button>
       </div>
       {mode === "pool"
-        ? <PoolForm me={me} busy={busy} submit={submit} />
+        ? <PoolForm key={payout} me={me} busy={busy} submit={submit} payout={payout} />
         : <StreamForm key={kind} me={me} balance={balance} kind={kind} busy={busy} submit={submit} />}
     </div>
   );

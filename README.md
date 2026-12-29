@@ -2,18 +2,23 @@
 
 ![Cascade](demo/cover.png)
 
-Two ways to move money, both held by smart contracts instead of a middleman:
+[![CI](https://github.com/HarshKochar9008/cascade/actions/workflows/ci.yml/badge.svg)](https://github.com/HarshKochar9008/cascade/actions/workflows/ci.yml)
+
+Three ways to move money, all held by smart contracts instead of a middleman:
 
 - **Pools** collect from a group. If the target is met, anyone can trigger the
   payout. If the deadline passes first, everyone takes back exactly what they
   put in.
 - **Streams** pay one person by the second: payroll, subscriptions, vesting with
   a locked period, and grants. Cancel at any time and the split is exact.
+- **Pools that stream** do both. A group funds one person, who is paid by the
+  second, and **any backer can leave at any time and take back only their own
+  unspent share**. No vote, no organizer, no effect on anyone else.
 
-Both work in **XLM or USDC**.
+All of them work in **XLM or USDC**.
 
 🌐 **[Try it live →](https://cascade-stellar.vercel.app/)**
-· **[Explore the demo (no wallet) →](https://cascade-stellar.vercel.app/?demo=1)**
+· **[Explore the demo (no wallet) →](https://cascade-stellar.vercel.app/?demo=1&view=pools)**
 (Stellar testnet · [Freighter](https://www.freighter.app/) for real payments)
 
 > **For judges:** Freighter may warn that this site was flagged as malicious. It
@@ -29,8 +34,10 @@ Both work in **XLM or USDC**.
 
 - Streams: [`CBSCHDRKBSK4XIXQMECT3PK4EOXQ4KXTUNS3VUHOPNHF5ACJ5T77TJZL`](https://stellar.expert/explorer/testnet/contract/CBSCHDRKBSK4XIXQMECT3PK4EOXQ4KXTUNS3VUHOPNHF5ACJ5T77TJZL)
   — a full create → accrue → withdraw cycle has been exercised on-chain.
-- Pools: [`CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE`](https://stellar.expert/explorer/testnet/contract/CBZ46J46LYZQ4FOUMOCBJHWAR6KCSGJPTWH4ACLTIZL5VQ43XXP6E4FE)
-  — both a payout and a refund have been exercised on-chain.
+- Pools: [`CA6RJWISJIY3JH2XGXI3JU2LV3OHBRKRIT2LU25IUDVO77AGMJQFHQAP`](https://stellar.expert/explorer/testnet/contract/CA6RJWISJIY3JH2XGXI3JU2LV3OHBRKRIT2LU25IUDVO77AGMJQFHQAP)
+  — a payout, a refund, a stream and a backer leaving have all been exercised on-chain.
+- See one running: [a pool paying USDC by the second](https://cascade-stellar.vercel.app/?pool=3)
+  and [an open one you can chip in to](https://cascade-stellar.vercel.app/?pool=4).
 
 ## Demo
 
@@ -85,6 +92,34 @@ and a deadline:
 | `contribute` | anyone | pays in until the target is met or the deadline passes |
 | `settle` | anyone | once the target is met, pays everything to the recipient |
 | `refund` | contributor | after a missed deadline, returns their exact amount |
+| `claim` | anyone | pays the recipient what a streaming pool has earned them |
+| `leave` | contributor | stops their funding, returns their own unspent share |
+
+### Pools that stream
+
+Crowdfunding makes you choose between trusting someone with all the money up
+front and voting on milestones. Cascade does neither: set `stream_secs` when you
+open a pool, and the contribution that meets the target starts paying the
+recipient by the second. From then on each backer holds their own off switch.
+
+```
+earned(t)      = kept + active · elapsed / stream_secs
+leave: kept   += ⌈contribution · elapsed / stream_secs⌉     goes to the recipient
+       active −= contribution                               the rest goes back
+```
+
+- **Constant cost.** Every contribution behaves as its own stream, but only two
+  running totals are stored, so no call ever loops over the backers.
+- **Always solvent.** `earned` rounds down and `leave` rounds up. Rounded the
+  other way, a claim followed by a departure could leave the pool a unit short;
+  a test covers exactly that case, and another replays 60 random histories.
+- **Proof:** [target met, stream starts](https://stellar.expert/explorer/testnet/tx/e0ceeccd5e33d1981d54802703ac72d08da30b690ca281046afddb4f20fd2d8a),
+  [a backer leaves](https://stellar.expert/explorer/testnet/tx/92991d4d3d3dd841d3227153d8dd94687b66ed154b4e9b5bf338ef6c7bc600e1),
+  [the recipient collects the rest](https://stellar.expert/explorer/testnet/tx/b522084aaee9be57e7984b254ba3c3e623dea0a01cedd196272cf88567cac1be).
+
+**Know the limit:** the target only decides when a stream starts. A backer can meet
+it and leave right away, so a streaming pool doesn't promise the recipient the
+full amount. The other backers can leave just as freely.
 
 ## What's live
 
@@ -113,8 +148,9 @@ contracts/stream/        Cascade streaming contract (Rust / Soroban)
 ├── src/test.rs           9 functional tests (vesting, cliff, cancel, guards)
 └── src/security.rs       9 adversarial tests (auth, conservation, reentrancy)
 contracts/pool/          Pool contract, first released as v1
-├── src/lib.rs            create_pool / contribute / settle / refund + views
+├── src/lib.rs            create_pool / contribute / settle / refund / claim / leave
 ├── src/test.rs           17 functional tests (lifecycle, deadlines, edge cases)
+├── src/streaming.rs      9 tests of streaming pools (leaving, rounding, random histories)
 └── src/security.rs       14 adversarial tests (auth, theft, overflow, reentrancy)
 ```
 
@@ -128,7 +164,7 @@ contracts/pool/          Pool contract, first released as v1
 
 ```bash
 rustup target add wasm32v1-none
-cargo test --workspace                       # 49 tests
+cargo test --workspace                       # 58 tests
 stellar contract build
 ```
 
@@ -175,6 +211,18 @@ get_stream(stream_id) -> Stream
 vested_amount(stream_id) -> i128
 withdrawable(stream_id) -> i128
 stream_count() -> u32
+
+create_pool(organizer, recipient, token, title: String, target: i128,
+            deadline: u64, stream_secs: u64) -> u32   // 0 pays all at once
+contribute(pool_id: u32, from, amount: i128)
+settle(pool_id: u32)                       // lump-sum pool, target met
+refund(pool_id: u32, from)                 // target missed
+claim(pool_id: u32)                        // streaming pool; pays the recipient
+leave(pool_id: u32, from)                  // streaming pool; own unspent share
+get_pool(pool_id) -> Pool
+get_contribution(pool_id, who) -> i128
+claimable(pool_id) -> i128
+pool_count() -> u32
 ```
 
 Amounts are in the token's smallest unit (stroops for XLM; 1 XLM = 10⁷ stroops).
@@ -186,6 +234,8 @@ USDC, both through their Stellar Asset Contracts and both with 7 decimals.
 - `cargo test -p cascade-stream` — **18 tests**: 9 functional (linear vesting,
   cliff gating, fair cancel, conservation, guards) and 9 adversarial
   (`src/security.rs`).
+- `cargo test -p cascade-pool` — **40 tests**: 17 functional, 14 adversarial and
+  9 for streaming pools.
 - `cargo clippy --all-targets -D warnings` — clean. `cargo fmt --check` — clean.
 - **Effects-before-interaction** (check-effects-interactions) on every token
   transfer; the recipient's withdrawal is credited before payout.

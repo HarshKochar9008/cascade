@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { fromStroops, toStroops } from "../../shared/amounts.js";
 import { duration, xlm } from "../src/format.js";
 import {
-  arrangeActivity,
+  arrangeActivity, poolClaimable, poolReturn,
   poolProgress, poolStatus, streamStatus, vestedStroops, vestedXlm, withdrawableStroops,
 } from "../src/math.js";
 
@@ -32,13 +32,28 @@ test("stream status", () => {
 });
 
 test("pool status: a funded pool never counts as missed", () => {
-  const p = { target: "10", total: "4", deadline: 100, settled: false };
+  const p = { target: "10", total: "4", deadline: 100, settled: false, stream_secs: 0, started_at: 0 };
   assert.equal(poolStatus(p, 99), "open");
   assert.equal(poolStatus(p, 100), "missed");
   assert.equal(poolStatus({ ...p, total: "10" }, 500), "funded");
   assert.equal(poolStatus({ ...p, settled: true }, 500), "settled");
   assert.equal(poolProgress(p), 40);
   assert.equal(poolProgress({ ...p, total: "15" }), 100);
+});
+
+test("a pool that pays by the second matches the contract", () => {
+  // The contract's rounding test: 9 over 7 seconds, 3 from each of three backers.
+  const p = {
+    target: "9", total: "9", deadline: 100, settled: false, mine: "3",
+    stream_secs: 7, started_at: 100, active: "9", kept: "0", claimed: "0",
+  };
+  assert.deepEqual([99, 100, 103, 107, 999].map((t) => poolClaimable(p, t)), [0n, 0n, 3n, 9n, 9n]);
+  assert.deepEqual([100, 103, 107].map((t) => poolReturn(p, t)), [3n, 1n, 0n]);
+  const oneLeft = { ...p, active: "6", kept: "2", claimed: "3" };
+  assert.equal(poolClaimable(oneLeft, 103), 1n);
+  assert.deepEqual([103, 107].map((t) => poolStatus(p, t)), ["streaming", "finished"]);
+  assert.equal(poolStatus({ ...p, active: "0", kept: "6" }, 103), "stopped");
+  assert.equal(poolReturn({ ...p, started_at: 0 }, 103), 0n);
 });
 
 test("amounts convert exactly", () => {

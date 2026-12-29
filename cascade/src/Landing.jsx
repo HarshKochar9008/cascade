@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { PoolDemo, StreamDemo } from "./Demos.jsx";
+import { BackedDemo, PoolDemo, StreamDemo } from "./Demos.jsx";
 import HeroArt from "./HeroArt.jsx";
 import { POOL_CONTRACT_ID, STREAM_CONTRACT_ID } from "./config.js";
 import { loadCounts } from "./data.js";
 import {
-  BillIcon, GiftIcon, GrantIcon, OutIcon, PayslipIcon, RepeatIcon, VestIcon,
+  GiftIcon, GrantIcon, OutIcon, PayslipIcon, PoolIcon, RepeatIcon, VestIcon,
 } from "./icons.jsx";
 import SafeArt from "./SafeArt.jsx";
 import { Logo, Ribbon, useOnScreen } from "./ui.jsx";
@@ -13,12 +13,13 @@ const REPO = "https://github.com/HarshKochar9008/cascade";
 const contractUrl = (id) => `https://stellar.expert/explorer/testnet/contract/${id}`;
 
 const pool = { view: "new", mode: "pool" };
+const backed = { ...pool, payout: "stream" };
 const stream = (kind) => ({ view: "new", mode: "stream", kind });
 // Each one opens the matching form, already filled in.
 const USES = [
   ["Group gifts", "Everyone chips in, one person gets it", GiftIcon, pool],
   ["Payroll", "Wages that arrive all month long", PayslipIcon, stream(1)],
-  ["Shared bills", "Nobody fronts the money", BillIcon, pool],
+  ["Back a creator", "Fund them together, leave whenever you like", PoolIcon, backed],
   ["Subscriptions", "Pay for the days you actually use", RepeatIcon, stream(2)],
   ["Vesting", "Locked first, then a little every second", VestIcon, stream(3)],
   ["Grants", "Funding that stops if the work does", GrantIcon, stream(4)],
@@ -65,7 +66,7 @@ export default function Landing({ go, address, onConnect, onDemo }) {
       <header className="nav">
         <a className="logo" href="#top"><Logo /></a>
         <nav aria-label="Page">
-          <a href="#pools">Pools</a><a href="#streams">Streams</a><a href="#uses">Uses</a><a href="#trust">Safety</a>
+          <a href="#pools">Pools</a><a href="#streams">Streams</a><a href="#backed">Both</a><a href="#uses">Uses</a><a href="#trust">Safety</a>
         </nav>
         <button className="btn lime" onClick={address ? () => go({ view: "streams" }) : onConnect}>
           {address ? "Open the app" : "Connect wallet"}
@@ -79,7 +80,7 @@ export default function Landing({ go, address, onConnect, onDemo }) {
             <span><i><b>streamed</b> live</i></span>
           </h1>
           <div className="hero-act">
-            <p>Collect from a group, or pay someone by the second. A Stellar contract holds the funds, so nobody has to.</p>
+            <p>Collect from a group, pay someone by the second, or do both at once. A Stellar contract holds the funds, so nobody has to.</p>
             <button className="btn lime" onClick={() => go({ view: "streams" })}>Get started</button>
           </div>
           <hr />
@@ -106,6 +107,15 @@ export default function Landing({ go, address, onConnect, onDemo }) {
           <StreamDemo />
           <button className="more" onClick={() => go(stream(1))}>Start a real stream<OutIcon /></button>
         </article>
+      </section>
+
+      <section className="backed" id="backed">
+        <div>
+          <h2>Fund someone together. <b>Leave whenever you like.</b></h2>
+          <p>A pool can pay out by the second instead of all at once. If the work stops, you don’t need a vote or a refund request: you leave, and your unspent share comes straight back.</p>
+          <button className="more" onClick={() => go(backed)}>Start one<OutIcon /></button>
+        </div>
+        <BackedDemo />
       </section>
 
       <section className="uses" id="uses">

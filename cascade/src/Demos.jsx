@@ -81,27 +81,80 @@ const PAY = 3000;
 const PIPE = "M0 32C45 32 45 6 80 6S130 58 160 58 185 32 220 32";
 const xlm = (n) => `${Math.round(n).toLocaleString("en-US")} XLM`;
 
-export function StreamDemo() {
-  const [ref, visible] = useOnScreen();
-  const [day, setDay] = useState(() => (reducedMotion() ? 12 : 0));
-  const [auto, setAuto] = useState(() => !reducedMotion());
-  const [stopped, setStopped] = useState(false);
+// Moves `setDay` through the month while `playing`, then starts over if `loop`.
+function usePlay(playing, loop, setDay) {
   const last = useRef(0);
-
-  // Plays by itself until someone takes over.
   useEffect(() => {
-    if (!auto || !visible) return undefined;
+    if (!playing) return undefined;
     let frame;
     last.current = performance.now();
     const step = (t) => {
       const dt = Math.min(100, t - last.current);
       last.current = t;
-      setDay((d) => (d >= DAYS ? 0 : Math.min(DAYS, d + dt / 420)));
+      setDay((d) => (d >= DAYS ? (loop ? 0 : DAYS) : Math.min(DAYS, d + dt / 420)));
       frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [auto, visible]);
+  }, [playing, loop, setDay]);
+}
+
+const RAISED = FRIENDS.reduce((sum, [, amount]) => sum + amount, 0);
+
+// A pool that pays by the second: every backer can walk away on their own.
+export function BackedDemo() {
+  const [ref, visible] = useOnScreen();
+  const [day, setDay] = useState(() => (reducedMotion() ? 12 : 0));
+  const [gone, setGone] = useState({}); // backer -> the day they left
+  const touched = Object.keys(gone).length > 0;
+  usePlay(visible && !reducedMotion(), !touched, setDay);
+
+  const paid = (i) => (FRIENDS[i][1] * Math.min(day, gone[i] ?? DAYS)) / DAYS;
+  const earned = FRIENDS.reduce((sum, _, i) => sum + paid(i), 0);
+  const rate = FRIENDS.reduce((sum, [, amount], i) => sum + (i in gone ? 0 : amount / DAYS), 0);
+  const done = day >= DAYS;
+  const latest = Object.entries(gone).sort((a, b) => b[1] - a[1])[0];
+  const [name, amount] = latest ? FRIENDS[latest[0]] : [];
+  const message = !touched ? `Four backers put in ${RAISED} XLM to fund Rio’s app for a month. Tap Leave on anyone.`
+    : rate === 0 ? "Everyone left, so the money stopped. Rio keeps what was earned up to then."
+    : done ? "The month is over. Rio was paid by everyone who stayed."
+    : `${name} left on day ${Math.floor(latest[1])} and got ${xlm(amount - paid(latest[0]))} back. No vote, and nobody else was affected.`;
+
+  return (
+    <div className="demo backed-demo" ref={ref} role="group" aria-label="Try a pool that pays by the second">
+      <div className="demo-stage">
+        <ul>
+          {FRIENDS.map(([who, put], i) => {
+            const left = i in gone;
+            return (
+              <li key={who} className={left ? "left" : ""}>
+                <Avatar address={`friend-${who}`} size={40} />
+                <span>{who}<small>{left ? `took back ${xlm(put - paid(i))}` : `put in ${put} XLM`}</small></span>
+                <div className="track" aria-hidden="true"><div className="flow" style={{ width: `${(paid(i) / put) * 100}%` }} /></div>
+                <button className="btn line" disabled={left || done} aria-label={left ? `${who} has left` : `${who} leaves the pool`}
+                        onClick={() => setGone((g) => ({ ...g, [i]: day }))}>{left ? "Left" : "Leave"}</button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="payee">
+          <Avatar address="friend-Rio" size={64} />
+          <p>Rio has earned<b>{earned.toFixed(2)} XLM</b><small>Day {Math.floor(day)} of {DAYS}, at {rate.toFixed(2)} XLM a day</small></p>
+        </div>
+      </div>
+      <p className="demo-say" role={touched ? "status" : undefined}>{message}</p>
+      {touched && <div className="actions"><button className="btn lime" onClick={() => { setGone({}); setDay(reducedMotion() ? 12 : 0); }}><BackIcon />Start again</button></div>}
+    </div>
+  );
+}
+
+export function StreamDemo() {
+  const [ref, visible] = useOnScreen();
+  const [day, setDay] = useState(() => (reducedMotion() ? 12 : 0));
+  const [auto, setAuto] = useState(() => !reducedMotion());
+  const [stopped, setStopped] = useState(false);
+  // Plays by itself until someone takes over.
+  usePlay(auto && visible, true, setDay);
 
   const earned = (PAY * day) / DAYS;
   const share = (day / DAYS) * 100;

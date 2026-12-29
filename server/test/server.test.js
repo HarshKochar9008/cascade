@@ -1,4 +1,8 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { after, before, test } from "node:test";
 import { openDb } from "../src/db.js";
 import { createApi } from "../src/http.js";
@@ -16,7 +20,7 @@ const stream = (over) => ({
 });
 const pool = (over) => ({
   id: 0, organizer: A, recipient: A, token: "T", title: "Gift", target: "10", deadline: 9,
-  total: "0", settled: false, ...over,
+  total: "0", settled: false, stream_secs: 0, started_at: 0, active: "0", kept: "0", claimed: "0", ...over,
 });
 const event = (over) => ({
   id: "1", source: "pool", type: "contributed", refId: 0, actor: B, amount: "4", ledger: 150,
@@ -79,6 +83,39 @@ test("an event refreshes the row it touches and replays are harmless", async () 
   await indexer.sync();
   assert.equal(db.pool(0).settled, true);
   assert.equal(db.activity(10).length, 1);
+});
+
+test("leaving a streaming pool updates that backer's share", async () => {
+  const chain = fakeChain();
+  chain.contributions[`0:${B}`] = "4";
+  chain.pages = [{ events: [event()], cursor: cursorAt(200), done: true }];
+  const { db, indexer } = setup(chain);
+  await indexer.sync();
+  chain.contributions[`0:${B}`] = "0";
+  chain.pools = [pool({ total: "10", stream_secs: 60, started_at: 5, active: "6", kept: "1", claimed: "1" })];
+  chain.pages = [{ events: [event({ id: "2", type: "left", amount: "3" })], cursor: cursorAt(201), done: true }];
+  await indexer.sync();
+  const [saved] = db.account(B).pools;
+  assert.deepEqual([saved.mine, saved.active, saved.kept, saved.claimed], ["0", "6", "1", "1"]);
+});
+
+test("an index file from an older version is rebuilt", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cascade-"));
+  try {
+    const path = join(dir, "index.db");
+    const old = new DatabaseSync(path);
+    old.exec("CREATE TABLE pools (id INTEGER PRIMARY KEY, organizer TEXT); INSERT INTO pools VALUES (1, 'x')");
+    old.close();
+    const db = openDb(path);
+    assert.equal(db.counts().pools, 0);
+    db.save({ pools: [pool()] });
+    db.close();
+    const again = openDb(path); // the current version is kept
+    assert.equal(again.counts().pools, 1);
+    again.close();
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
 
 test("a failed page leaves the cursor where it was", async () => {

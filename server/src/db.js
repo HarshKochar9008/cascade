@@ -4,6 +4,9 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
+// Bump when a table changes: an older file is dropped and rebuilt.
+const SCHEMA_VERSION = 2;
+const TABLES = ["meta", "streams", "pools", "contributions", "events"];
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS streams (
@@ -16,7 +19,8 @@ CREATE INDEX IF NOT EXISTS streams_recipient ON streams(recipient);
 CREATE TABLE IF NOT EXISTS pools (
   id INTEGER PRIMARY KEY, organizer TEXT NOT NULL, recipient TEXT NOT NULL, token TEXT NOT NULL,
   title TEXT NOT NULL, target TEXT NOT NULL, deadline INTEGER NOT NULL, total TEXT NOT NULL,
-  settled INTEGER NOT NULL) STRICT;
+  settled INTEGER NOT NULL, stream_secs INTEGER NOT NULL, started_at INTEGER NOT NULL,
+  active TEXT NOT NULL, kept TEXT NOT NULL, claimed TEXT NOT NULL) STRICT;
 CREATE INDEX IF NOT EXISTS pools_organizer ON pools(organizer);
 CREATE INDEX IF NOT EXISTS pools_recipient ON pools(recipient);
 CREATE TABLE IF NOT EXISTS contributions (
@@ -33,7 +37,7 @@ CREATE TABLE IF NOT EXISTS events (
 const STREAM_COLS = ["id", "sender", "recipient", "token", "deposit", "start_time", "cliff_time",
   "end_time", "withdrawn", "canceled", "canceled_at", "title", "kind"];
 const POOL_COLS = ["id", "organizer", "recipient", "token", "title", "target", "deadline", "total",
-  "settled"];
+  "settled", "stream_secs", "started_at", "active", "kept", "claimed"];
 
 const replace = (table, cols) =>
   `INSERT OR REPLACE INTO ${table} (${cols.join(",")}) VALUES (${cols.map(() => "?").join(",")})`;
@@ -46,6 +50,10 @@ export function openDb(path) {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
   db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+  if (db.prepare("PRAGMA user_version").get().user_version !== SCHEMA_VERSION) {
+    for (const t of TABLES) db.exec(`DROP TABLE IF EXISTS ${t}`);
+    db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+  }
   db.exec(SCHEMA);
 
   const q = {
@@ -104,7 +112,7 @@ export function openDb(path) {
       }),
     reset: () =>
       tx(() => {
-        for (const t of ["meta", "streams", "pools", "contributions", "events"]) db.exec(`DELETE FROM ${t}`);
+        for (const t of TABLES) db.exec(`DELETE FROM ${t}`);
       }),
     stream: (id) => asStream(q.stream.get(id)) ?? null,
     pool: (id) => asPool(q.pool.get(id)) ?? null,

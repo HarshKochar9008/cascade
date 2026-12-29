@@ -18,7 +18,6 @@ export const RepeatIcon = make(<><path d="M4 11a8 8 0 0 1 14-4l2 2M20 13a8 8 0 0
 export const VestIcon = make(<><rect className="f" x="5" y="11" width="14" height="10" rx="3" /><path className="lid" d="M8 11V8a4 4 0 0 1 8 0v3" /><path d="M12 15v2" /></>);
 export const GrantIcon = make(<><path d="M12 21v-9" /><path className="f" d="M12 12c0-5 3-8 8-8 0 5-3 8-8 8z" /><path d="M12 15c0-4-3-6-7-6 0 4 3 6 7 6zM7 21h10" /></>);
 export const CustomIcon = make(<><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle className="f" cx="16" cy="7" r="2.5" /><circle className="f" cx="8" cy="17" r="2.5" /></>);
-export const BillIcon = make(<><path className="f" d="M12 12V3a9 9 0 0 1 9 9z" /><path d="M9 4.5A9 9 0 1 0 19.5 15H9z" /></>);
 export const WalletIcon = make(<><path d="M18 7V5a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h13a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V6" /><circle className="f" cx="16.5" cy="15" r="1.5" /></>);
 export const CopyIcon = make(<><rect className="f" x="9" y="9" width="12" height="12" rx="3" /><path d="M5 15a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2" /></>);
 export const CheckIcon = make(<path className="draw" pathLength="1" d="M4 12.5l5.5 5.5L20 7" />);
