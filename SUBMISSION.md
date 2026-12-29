@@ -116,7 +116,7 @@ Contracts:
 
 58 contract tests, including attacks on both contracts: signing as someone else,
 withdrawing twice, draining another pool or stream, overflow, and a malicious token that calls
-back into the contract. The app and indexer have 23 more.
+back into the contract. The app and indexer have 24 more.
 
 Streaming pools keep two running totals instead of looping over backers, so a call
 costs the same for two backers or two thousand. Rounding always leaves the pool able

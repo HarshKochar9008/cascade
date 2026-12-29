@@ -10,3 +10,8 @@ export const TESTNET = {
     contract: "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   },
 };
+
+// The indexer says which contracts it follows, so the app never mixes in
+// payments from another deployment. Ids start at 0 in each, so they'd clash.
+export const CONTRACTS_HEADER = "X-Cascade-Contracts";
+export const contractsTag = (stream, pool) => `${stream},${pool}`;

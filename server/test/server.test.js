@@ -173,7 +173,7 @@ let api, base, syncedAt;
 before(async () => {
   const db = openDb(":memory:");
   db.save({ streams: [stream()], pools: [pool()], contributions: [{ poolId: 0, address: B, amount: "4" }], events: [event()] });
-  api = createApi({ db, status: () => ({ syncedAt, ledger: 1, error: "secret detail" }), corsOrigin: "*", staticDir: import.meta.dirname, log: quiet });
+  api = createApi({ db, status: () => ({ syncedAt, ledger: 1, error: "secret detail" }), corsOrigin: "*", staticDir: import.meta.dirname, log: quiet, streamContract: "CS", poolContract: "CP" });
   await new Promise((r) => api.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${api.address().port}`;
 });
@@ -182,6 +182,14 @@ const get = async (path, init) => {
   const r = await fetch(base + path, init);
   return { status: r.status, body: await r.json() };
 };
+
+test("API names the contracts it follows, so the app can reject another deployment's data", async () => {
+  syncedAt = Date.now() / 1000;
+  const { headers } = await fetch(`${base}/api/stats`);
+  assert.equal(headers.get("x-cascade-contracts"), "CS,CP");
+  // Without this a browser on another origin can't read the header.
+  assert.match(headers.get("access-control-expose-headers"), /x-cascade-contracts/i);
+});
 
 test("API refuses to serve a stale index and hides internal errors", async () => {
   syncedAt = null;

@@ -1,6 +1,7 @@
 // Reads. The indexer answers when it is available and current; otherwise, and
 // right after a transaction, the same data comes straight from the chain.
 import { Address, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { CONTRACTS_HEADER, contractsTag } from "../../shared/deployments.js";
 import { createLedgerReader } from "../../shared/ledger.js";
 import { server } from "../../shared/stellar.js";
 import { API_URL, POOL_CONTRACT_ID, STREAM_CONTRACT_ID } from "./config.js";
@@ -23,6 +24,9 @@ async function viaApi(path, fromChain) {
   try {
     const res = await fetch(`${API_URL}/api/${path}`, { signal: AbortSignal.timeout(API_TIMEOUT) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (res.headers.get(CONTRACTS_HEADER) !== contractsTag(STREAM_CONTRACT_ID, POOL_CONTRACT_ID)) {
+      throw new Error("it follows other contracts");
+    }
     return await res.json();
   } catch (e) {
     console.warn(`Indexer unavailable (${e.message}); reading from the chain.`);

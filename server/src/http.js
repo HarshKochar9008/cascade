@@ -2,6 +2,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize, sep } from "node:path";
+import { CONTRACTS_HEADER, contractsTag } from "../../shared/deployments.js";
 
 const ADDRESS = /^[GC][A-Z2-7]{55}$/;
 const MAX_ACTIVITY = 100;
@@ -29,7 +30,7 @@ function found(row, what) {
   return row;
 }
 
-export function createApi({ db, status, corsOrigin, staticDir, log = console }) {
+export function createApi({ db, status, corsOrigin, staticDir, streamContract, poolContract, log = console }) {
   const health = () => {
     const s = status();
     const fresh = s.syncedAt !== null && Date.now() / 1000 - s.syncedAt < STALE_AFTER;
@@ -65,6 +66,8 @@ export function createApi({ db, status, corsOrigin, staticDir, log = console }) 
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": corsOrigin,
+      "Access-Control-Expose-Headers": CONTRACTS_HEADER,
+      [CONTRACTS_HEADER]: contractsTag(streamContract, poolContract),
       "X-Content-Type-Options": "nosniff",
     });
     res.end(JSON.stringify(body));
