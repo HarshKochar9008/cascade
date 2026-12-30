@@ -1,6 +1,7 @@
 {
   "name": "cascade",
   "private": true,
+  "type": "module",
   "scripts": {
     "start": "npm ci --prefix cascade && npm run dev --prefix cascade -- --open",
     "test": "npm ci --prefix cascade && npm ci --prefix server && npm test --prefix cascade && npm test --prefix server"
