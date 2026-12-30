@@ -66,6 +66,20 @@ function toEvent(source, raw, scValToNative) {
 
 export const cursorLedger = (cursor) => Number(BigInt(cursor.split("-")[0]) >> 32n);
 
+// Every payment `address` is part of, newest first. The indexer has to give the same answer.
+export async function accountFromChain(reader, address) {
+  const [streams, pools] = await Promise.all([reader.readAll("stream"), reader.readAll("pool")]);
+  const rows = await reader.readContributions(pools.map((p) => ({ poolId: p.id, address })));
+  const mine = new Map(rows.map((r) => [r.poolId, r.amount]));
+  return {
+    streams: streams.filter((s) => s.sender === address || s.recipient === address).reverse(),
+    pools: pools
+      .filter((p) => p.organizer === address || p.recipient === address || mine.has(p.id))
+      .map((p) => ({ ...p, mine: mine.get(p.id) ?? "0" }))
+      .reverse(),
+  };
+}
+
 export function createLedgerReader({ sdk, server, streamContract, poolContract }) {
   const { xdr, Address, nativeToScVal, scValToNative } = sdk;
   const contracts = { stream: streamContract, pool: poolContract };

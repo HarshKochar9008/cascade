@@ -2,7 +2,7 @@
 // right after a transaction, the same data comes straight from the chain.
 import { Address, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { CONTRACTS_HEADER, contractsTag } from "../../shared/deployments.js";
-import { createLedgerReader } from "../../shared/ledger.js";
+import { accountFromChain, createLedgerReader } from "../../shared/ledger.js";
 import { server } from "../../shared/stellar.js";
 import { API_URL, POOL_CONTRACT_ID, STREAM_CONTRACT_ID } from "./config.js";
 
@@ -35,21 +35,8 @@ async function viaApi(path, fromChain) {
   }
 }
 
-async function accountFromChain(address) {
-  const [streams, pools] = await Promise.all([chain.readAll("stream"), chain.readAll("pool")]);
-  const rows = await chain.readContributions(pools.map((p) => ({ poolId: p.id, address })));
-  const mine = new Map(rows.map((r) => [r.poolId, r.amount]));
-  return {
-    streams: streams.filter((s) => s.sender === address || s.recipient === address).reverse(),
-    pools: pools
-      .filter((p) => p.organizer === address || p.recipient === address || mine.has(p.id))
-      .map((p) => ({ ...p, mine: mine.get(p.id) ?? "0" }))
-      .reverse(),
-  };
-}
-
 export function loadAccount(address, { fresh = false } = {}) {
-  const fromChain = () => accountFromChain(address);
+  const fromChain = () => accountFromChain(chain, address);
   return fresh ? fromChain() : viaApi(`accounts/${address}`, fromChain);
 }
 
@@ -71,7 +58,7 @@ async function activityFromChain(account) {
   }
   let rows = events.reverse();
   if (account) {
-    const { streams, pools } = await accountFromChain(account);
+    const { streams, pools } = await accountFromChain(chain, account);
     const mine = new Set([...streams.map((s) => `stream${s.id}`), ...pools.map((p) => `pool${p.id}`)]);
     rows = rows.filter((e) => mine.has(e.source + e.refId));
   }

@@ -62,6 +62,7 @@ export function openDb(path) {
     putStream: db.prepare(replace("streams", STREAM_COLS)),
     putPool: db.prepare(replace("pools", POOL_COLS)),
     putContribution: db.prepare(replace("contributions", ["pool_id", "address", "amount"])),
+    addContribution: db.prepare("INSERT OR IGNORE INTO contributions (pool_id, address, amount) VALUES (?, ?, ?)"),
     putEvent: db.prepare(
       "INSERT OR IGNORE INTO events (id, source, type, ref_id, actor, amount, ledger, at, tx) VALUES (?,?,?,?,?,?,?,?,?)"),
     stream: db.prepare("SELECT * FROM streams WHERE id = ?"),
@@ -70,6 +71,7 @@ export function openDb(path) {
     poolsOf: db.prepare(`SELECT p.*, COALESCE(c.amount, '0') AS mine FROM pools p
       LEFT JOIN contributions c ON c.pool_id = p.id AND c.address = ?1
       WHERE p.organizer = ?1 OR p.recipient = ?1 OR c.address IS NOT NULL ORDER BY p.id DESC`),
+    poolIds: db.prepare("SELECT id FROM pools"),
     contributionKeys: db.prepare("SELECT pool_id AS poolId, address FROM contributions"),
     activity: db.prepare(`SELECT e.id, e.source, e.type, e.ref_id AS refId, e.actor, e.amount,
       e.ledger, e.at, e.tx, COALESCE(s.title, p.title) AS title,
@@ -98,7 +100,13 @@ export function openDb(path) {
 
   return {
     getMeta: (key) => q.getMeta.get(key)?.value ?? null,
+    poolIds: () => q.poolIds.all().map((r) => r.id),
     contributionKeys: () => q.contributionKeys.all(),
+    // Never replaces a row: one that is already here came from a newer event.
+    addContributions: (rows) =>
+      tx(() => {
+        for (const c of rows) q.addContribution.run(c.poolId, c.address, c.amount);
+      }),
     // Rows and cursor commit together, so a crash can never skip an event.
     save: ({ streams = [], pools = [], contributions = [], events = [], meta = {} }) =>
       tx(() => {

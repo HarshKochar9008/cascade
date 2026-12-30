@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { after, before, test } from "node:test";
+import { accountFromChain } from "../../shared/ledger.js";
 import { openDb } from "../src/db.js";
 import { createApi } from "../src/http.js";
 import { createIndexer } from "../src/indexer.js";
@@ -29,12 +30,15 @@ const event = (over) => ({
 
 // In-memory chain: tests mutate it, the indexer reads it.
 function fakeChain() {
-  const chain = { streams: [stream()], pools: [pool()], contributions: {}, pages: [], oldest: 100, latest: 200, calls: [] };
+  const chain = { streams: [stream()], pools: [pool()], contributions: {}, pages: [], oldest: 100, latest: 200, calls: [], asked: [] };
   chain.server = { getHealth: async () => ({ oldestLedger: chain.oldest, latestLedger: chain.latest }) };
   chain.reader = {
     readAll: async (kind) => chain[`${kind}s`],
     read: async (kind, ids) => chain[`${kind}s`].filter((r) => ids.includes(r.id)),
-    readContributions: async (pairs) => pairs.map((p) => ({ ...p, amount: chain.contributions[`${p.poolId}:${p.address}`] ?? "0" })),
+    readContributions: async (pairs) => {
+      chain.asked.push(pairs);
+      return pairs.map((p) => ({ ...p, amount: chain.contributions[`${p.poolId}:${p.address}`] })).filter((r) => r.amount !== undefined);
+    },
     readEvents: async (from) => {
       chain.calls.push(from);
       const next = chain.pages.shift();
@@ -97,6 +101,87 @@ test("leaving a streaming pool updates that backer's share", async () => {
   await indexer.sync();
   const [saved] = db.account(B).pools;
   assert.deepEqual([saved.mine, saved.active, saved.kept, saved.claimed], ["0", "6", "1", "1"]);
+});
+
+test("a backer whose contribution is older than the events is found when they ask", async () => {
+  const chain = fakeChain();
+  chain.pools = [pool(), pool({ id: 1, title: "Not theirs" })];
+  chain.contributions[`0:${B}`] = "4";
+  const { db, indexer } = setup(chain);
+  await indexer.sync();
+  await Promise.all([indexer.lookup(B), indexer.lookup(B)]);
+  assert.deepEqual(db.account(B), await accountFromChain(chain.reader, B));
+  assert.equal(db.account(B).pools[0].mine, "4");
+
+  chain.pages = [{ events: [event({ type: "settled", actor: null })], cursor: cursorAt(201), done: true }];
+  await indexer.sync();
+  assert.equal(db.activity(10, B).length, 1);
+  chain.asked = [];
+  await indexer.lookup(B);
+  assert.equal(chain.asked.length, 0); // once is enough: events keep it current
+});
+
+test("a slow lookup never overwrites what an event has already updated", async () => {
+  const chain = fakeChain();
+  chain.contributions[`0:${B}`] = "4";
+  const { db, indexer } = setup(chain);
+  await indexer.sync();
+  const read = chain.reader.readContributions;
+  let release;
+  chain.reader.readContributions = async (pairs) => { const rows = await read(pairs); await new Promise((r) => { release = r; }); return rows; };
+  const slow = indexer.lookup(B);
+  chain.reader.readContributions = read;
+  chain.contributions[`0:${B}`] = "0";
+  chain.pages = [{ events: [event({ type: "refunded" })], cursor: cursorAt(201), done: true }];
+  await indexer.sync();
+  release();
+  await slow;
+  assert.equal(db.account(B).pools[0].mine, "0");
+});
+
+test("a rebuilt index looks people up again and drops lookups from before", async () => {
+  const chain = fakeChain();
+  const { db, indexer } = setup(chain);
+  await indexer.sync();
+  await indexer.lookup(B);
+  // They chip in during an outage that outlasts the events.
+  chain.contributions[`0:${B}`] = "4";
+  Object.assign(chain, { oldest: 5000, latest: 6000 });
+  await indexer.sync();
+  await indexer.lookup(B);
+  assert.equal(db.account(B).pools[0].mine, "4");
+
+  const C = `G${"C".repeat(55)}`;
+  chain.contributions = { [`0:${C}`]: "7" };
+  const read = chain.reader.readContributions;
+  let release;
+  chain.reader.readContributions = async (pairs) => { const rows = await read(pairs); await new Promise((r) => { release = r; }); return rows; };
+  const old = indexer.lookup(C);
+  chain.reader.readContributions = read;
+  Object.assign(chain, { contributions: {}, oldest: 1, latest: 100 }); // testnet was wiped
+  await indexer.sync();
+  release();
+  await assert.rejects(old);
+  assert.equal(db.account(C).pools.length, 0);
+});
+
+test("lookups are limited, and a failed one can be tried again", async () => {
+  const chain = fakeChain();
+  chain.contributions[`0:${B}`] = "4";
+  const { db, indexer } = setup(chain);
+  await indexer.sync();
+  const read = chain.reader.readContributions;
+  chain.reader.readContributions = async () => { throw new Error("rpc down"); };
+  await assert.rejects(indexer.lookup(B), /rpc down/);
+  const waiting = [];
+  chain.reader.readContributions = (pairs) => new Promise((r) => { waiting.push(() => r(read(pairs))); });
+  const busy = Array.from("DEFGH", (c) => indexer.lookup(`G${c.repeat(55)}`));
+  await assert.rejects(indexer.lookup(B), /too many/i);
+  waiting.forEach((go) => go());
+  await Promise.all(busy);
+  chain.reader.readContributions = read;
+  await indexer.lookup(B);
+  assert.equal(db.account(B).pools[0].mine, "4");
 });
 
 test("an index file from an older version is rebuilt", () => {
@@ -169,11 +254,11 @@ test("activity can be limited to one account's payments", () => {
   assert.deepEqual(ids(C), ["1"]);
 });
 
-let api, base, syncedAt;
+let api, base, syncedAt, lookup;
 before(async () => {
   const db = openDb(":memory:");
   db.save({ streams: [stream()], pools: [pool()], contributions: [{ poolId: 0, address: B, amount: "4" }], events: [event()] });
-  api = createApi({ db, status: () => ({ syncedAt, ledger: 1, error: "secret detail" }), corsOrigin: "*", staticDir: import.meta.dirname, log: quiet, streamContract: "CS", poolContract: "CP" });
+  api = createApi({ db, status: () => ({ syncedAt, ledger: 1, error: "secret detail" }), lookup: (address) => lookup(address), corsOrigin: "*", staticDir: import.meta.dirname, log: quiet, streamContract: "CS", poolContract: "CP" });
   await new Promise((r) => api.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${api.address().port}`;
 });
@@ -199,8 +284,27 @@ test("API refuses to serve a stale index and hides internal errors", async () =>
   assert.ok(!JSON.stringify(h.body).includes("secret"));
 });
 
+test("API looks a person up before answering about them, and says so when it can't", async () => {
+  syncedAt = Date.now() / 1000;
+  const asked = [];
+  lookup = async (address) => { asked.push(address); };
+  await get(`/api/accounts/${B}`);
+  await get(`/api/activity?account=${B}`);
+  await get("/api/activity");
+  await get("/api/accounts/x");
+  assert.deepEqual(asked, [B, B]);
+  lookup = async () => { throw new Error("secret detail"); };
+  for (const path of [`/api/accounts/${B}`, `/api/activity?account=${B}`]) {
+    const { status, body } = await get(path);
+    assert.equal(status, 503); // the app then reads the chain instead
+    assert.ok(!JSON.stringify(body).includes("secret"));
+  }
+  assert.equal((await get("/api/activity")).status, 200);
+});
+
 test("API returns rows and validates input", async () => {
   syncedAt = Date.now() / 1000;
+  lookup = async () => {};
   assert.deepEqual((await get("/api/stats")).body, { streams: 1, pools: 1 });
   assert.equal((await get(`/api/accounts/${B}`)).body.streams.length, 1);
   assert.equal((await get("/api/activity?limit=5")).body[0].type, "contributed");

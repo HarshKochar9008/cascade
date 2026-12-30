@@ -12,7 +12,7 @@ const reader = createLedgerReader({ sdk, server, streamContract, poolContract })
 const indexer = createIndexer({
   db, reader, server, contracts: { streamContract, poolContract }, pollMs: config.pollMs,
 });
-const api = createApi({ db, status: indexer.status, ...config });
+const api = createApi({ db, status: indexer.status, lookup: indexer.lookup, ...config });
 
 api.listen(config.port, config.host, () => {
   console.log(`Cascade API on http://${config.host}:${api.address().port}`);

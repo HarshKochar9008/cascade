@@ -30,14 +30,18 @@ function found(row, what) {
   return row;
 }
 
-export function createApi({ db, status, corsOrigin, staticDir, streamContract, poolContract, log = console }) {
+export function createApi({ db, status, lookup, corsOrigin, staticDir, streamContract, poolContract, log = console }) {
   const health = () => {
     const s = status();
     const fresh = s.syncedAt !== null && Date.now() / 1000 - s.syncedAt < STALE_AFTER;
     return { ok: fresh, ledger: s.ledger, syncedAt: s.syncedAt };
   };
 
-  function route(url) {
+  // Without this the answer could leave out pools they back, so don't give one.
+  const lookUp = (address) =>
+    lookup(address).catch(() => { throw new HttpError(503, "Couldn't look up this address"); });
+
+  async function route(url) {
     const [, , resource, param, ...rest] = url.pathname.split("/");
     if (rest.length) throw new HttpError(404, "Not found");
     if (resource === "health") return health();
@@ -49,12 +53,14 @@ export function createApi({ db, status, corsOrigin, staticDir, streamContract, p
       case "pools": return found(db.pool(parseId(param ?? "")), "Pool");
       case "accounts":
         if (!ADDRESS.test(param ?? "")) throw new HttpError(400, "Invalid address");
+        await lookUp(param);
         return db.account(param);
       case "activity": {
         const limit = Number(url.searchParams.get("limit") ?? 50);
         if (!Number.isInteger(limit) || limit < 1) throw new HttpError(400, "Invalid limit");
         const account = url.searchParams.get("account");
         if (account !== null && !ADDRESS.test(account)) throw new HttpError(400, "Invalid address");
+        if (account !== null) await lookUp(account);
         return db.activity(Math.min(limit, MAX_ACTIVITY), account);
       }
       default: throw new HttpError(404, "Not found");
@@ -90,7 +96,7 @@ export function createApi({ db, status, corsOrigin, staticDir, streamContract, p
     try {
       if (req.method !== "GET") throw new HttpError(405, "Method not allowed");
       const url = new URL(req.url, "http://localhost");
-      if (url.pathname.startsWith("/api/")) sendJson(res, 200, route(url));
+      if (url.pathname.startsWith("/api/")) sendJson(res, 200, await route(url));
       else await sendFile(res, decodeURIComponent(url.pathname));
     } catch (e) {
       const known = e instanceof HttpError || e instanceof URIError || e.code === "ERR_INVALID_URL";
